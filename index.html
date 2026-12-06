@@ -479,7 +479,6 @@
     html.m .text-xs { font-size: 0.82rem !important; }
     html.m input[type="text"], html.m input[type="number"], html.m input[type="date"], html.m select { font-size: 16px !important; min-height: 2.75rem; }
     html.m #btn-add-flask, html.m #btn-remove-flask, html.m #btn-liq-add-bottle, html.m #btn-liq-remove-bottle { width: 2.75rem !important; height: 2.75rem !important; font-size: 1.1rem !important; }
-    html.m #btn-clear-flasks { min-height: 2.75rem; padding: 0 0.9rem !important; }
     html.m .stepper-wrap .stepper-btns { opacity: 1 !important; pointer-events: auto !important; right: 0.25rem; }
     html.m .stepper-btns button { min-width: 2.1rem; min-height: 1.35rem; font-size: 0.8rem !important; }
     html.m nav[aria-label="Fueling Mode Tabs"] button { padding: 0.8rem 0.5rem !important; font-size: 0.85rem !important; }
@@ -583,6 +582,29 @@
     /* ===== Mobile: tab bar sits under the title card ===== */
     html.m header.banner { order: -2 !important; }
     html.m nav[aria-label="Fueling Mode Tabs"] { order: -1 !important; }
+    /* ===== Fill graphics on flask and bottle rows ===== */
+    .fillicon { flex: none; width: 1.4rem; height: 2.5rem; margin-right: 0.55rem; display: inline-grid; place-items: center; --liq: #F5821F; --liqdark: #D9480F; }
+    .fillicon[data-kind="bottle"] { --liq: #3B8EF0; --liqdark: #2A6FCB; }
+    .fillicon svg { width: 100%; height: 100%; overflow: visible; }
+    .fi-bg { fill: var(--sub); }
+    .fi-outline { fill: none; stroke: var(--muted); stroke-width: 1.7; stroke-linejoin: round; }
+    .fi-cap { fill: #14233A; }
+    .fi-liquid { fill: var(--liq); transform: translateY(calc((var(--top) + (1 - var(--fill)) * var(--h)) * 1px)); transition: transform 0.8s cubic-bezier(.25,.8,.3,1); }
+    .fi-wave { animation: fi-slosh 2.4s linear infinite; }
+    .fi-wave path { fill: var(--liq); }
+    @keyframes fi-slosh { from { transform: translateX(0); } to { transform: translateX(16px); } }
+    .fillicon[data-state="empty"] .fi-liquid, .fillicon[data-state="off"] .fi-liquid { opacity: 0; }
+    .fillicon[data-state="off"] { opacity: 0.35; }
+    .fillicon[data-state="over"] { --liq: #D92D20; }
+    .fi-warn { display: none; }
+    .fi-warn circle { fill: #D92D20; stroke: var(--card); stroke-width: 1.5; }
+    .fi-warn path { stroke: #fff; stroke-width: 1.8; stroke-linecap: round; fill: none; }
+    .fillicon[data-state="over"] .fi-warn { display: block; }
+    .fillicon[data-state="over"] .fi-liquid { animation: fi-throb 1.4s ease-in-out infinite; }
+    @keyframes fi-throb { 50% { opacity: 0.75; } }
+    .fillnote { font-size: 0.72rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    @media (prefers-reduced-motion: reduce) { .fi-wave, .fillicon[data-state="over"] .fi-liquid { animation: none; } .fi-liquid { transition: none; } }
+    @media print { .fillicon { display: none; } }
   </style>
 </head>
 <body class="h-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased">
@@ -854,7 +876,7 @@
 
               <div class="flex items-center justify-between gap-2 surface-subtle border rounded-xl px-3 py-1.5">
                 <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Active Flasks <span id="gel-flask-count-label" class="text-slate-500 dark:text-slate-400 font-bold">(3/10)</span>
+                  Flasks <span id="gel-flask-count-label" class="text-slate-500 dark:text-slate-400 font-bold">(3/10)</span>
                 </span>
 
                 <div class="flex items-center gap-1.5 no-print">
@@ -874,13 +896,7 @@
                   >
                     +
                   </button>
-                  <button
-                    id="btn-clear-flasks"
-                    type="button"
-                    class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                  >
-                    Clear
-                  </button>
+
                 </div>
               </div>
 
@@ -1121,7 +1137,6 @@
                 <th class="py-2.5 pr-4 font-bold">Ingredient</th>
                 <th class="py-2.5 px-4 font-bold">Base (g)</th>
                 <th class="py-2.5 px-4 font-bold">Quantity (g)</th>
-                <th class="py-2.5 px-4 font-bold">Scaling Basis</th>
                 <th class="py-2.5 pl-4 font-bold text-right">Notes</th>
               </tr>
             </thead>
@@ -1368,7 +1383,7 @@
 
               <div class="flex items-center justify-between gap-2 surface-subtle border rounded-xl px-3 py-1.5">
                 <span class="text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                  Active Bottles: <span id="liq-bottle-count-label" class="font-extrabold">2</span> / 8
+                  Bottles: <span id="liq-bottle-count-label" class="font-extrabold">3</span> / 8
                 </span>
                 <div class="flex items-center gap-1.5 no-print">
                   <button
@@ -1391,6 +1406,12 @@
               </div>
 
               <div id="liq-bottles-container" class="space-y-2"></div>
+
+              <div id="liq-alert-box" class="rounded-xl px-3 py-2 text-xs font-semibold border bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-800">
+                Fits Within Bottle Capacity
+                <p id="liq-alert-sub" class="text-[11px] font-normal text-emerald-800 dark:text-emerald-300 mt-0.5"></p>
+              </div>
+              <p id="liq-strength-note" class="text-xs font-semibold leading-snug"></p>
             </div>
 
             <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
@@ -1612,7 +1633,7 @@
         <p><strong>Gel thickness:</strong> Thin uses more water, so the batch makes more volume. Thick uses less water and a little more pectin, so it makes less.</p>
         <p><strong>Weather &amp; Hydration:</strong> The app uses your location and ride date to fetch a forecast. If location is blocked, search for a town or city instead. The app remembers the place you pick on that device. Conditions are Cool (under 15°C), Mild (15-25°C) and Hot (over 25°C). Fluid is estimated at 500, 650 or 850 ml/hr for those conditions, plus up to 100 ml/hr for harder zones. Sodium starts at 350 mg/hr in Zone 2, 500 in Zone 3 and 700 in Zone 4+, then adds 150 above 25°C or takes off 100 below 15°C. Apply Sodium changes the sodium target only.</p>
         <p><strong>Sodium and BCAAs:</strong> Sodium is added as sodium citrate, which is about 23% sodium by weight, so 1,000 mg of sodium is roughly 4.3 g of sodium citrate. BCAAs on the Gels tab scale with the batch size.</p>
-        <p><strong>Time and containers:</strong> Pick a ride preset, use the slider (15 minute steps), or type a time such as <code>3:30</code> or <code>3.5</code> hours. Quick size buttons set every active flask or bottle, and each has its own slider for fine tuning. The app warns you if the batch will not fit.</p>
+        <p><strong>Time and containers:</strong> Pick a ride preset, use the slider (15 minute steps), or type a time such as <code>3:30</code> or <code>3.5</code> hours. Quick size buttons set every flask or bottle, and each has its own slider for fine tuning. On the Drinks tab, Fluid Required is your ride time multiplied by the fluid per hour from the Weather &amp; Hydration card (mild weather is assumed until you check the forecast). Your carbs are mixed into that fluid, so a high Carbs / Hour gives a thicker drink, and the app flags anything above about 10%. If you need more drink than your bottles hold, the app tells you when they run dry, how many refills to plan and how much carb to pack for them, and adds a Refills column to the recipe. The app warns you if the batch will not fit; a tiny overage of about 2% (at least 5 ml) still counts as fitting.</p>
         <p><strong>Estimates only:</strong> These figures follow general sports nutrition ranges and are not medical advice. Try new fuel in training before race day and adjust to how you feel.</p>
       </div>
     </section>
@@ -1634,7 +1655,7 @@
       activeTab: 'gel',
       // Gel tab state
       durationStr: '3:00',
-      carbsPerHour: 100,
+      carbsPerHour: 60,
       maltoRatio: 1.0,
       fructoseRatio: 0.8,
       sodiumMgHr: 400,
@@ -1650,6 +1671,7 @@
       // Weather state
       rideDate: todayStr,
       effortLevel: 'easy',
+      weatherLoaded: false,
       weatherData: {
         currentTemp: 21,
         minTemp: 18,
@@ -1662,7 +1684,7 @@
       },
       // Liquid carbs tab state
       liqDurationStr: '3:00',
-      liqCarbsPerHour: 100,
+      liqCarbsPerHour: 60,
       liqFormulationMode: 'malto',
       liqMaltoRatio: 1.0,
       liqFructoseRatio: 0.8,
@@ -1673,7 +1695,8 @@
       liqBcaaEnabled: false,
       liqBottles: [
         { id: 1, cap: 750, active: true },
-        { id: 2, cap: 750, active: true }
+        { id: 2, cap: 750, active: true },
+        { id: 3, cap: 750, active: true }
       ]
     };
 
@@ -1846,6 +1869,7 @@
       showStatusBanner('Finding your location...');
       const loc = await getUserLocation();
       if (!loc) {
+        state.weatherLoaded = false;
         showStatusBanner('Location not available. Search for a town or city.');
         setLocationLabels('Location not set');
         document.dispatchEvent(new CustomEvent('fuel:location-needed'));
@@ -1896,6 +1920,7 @@
           }
         }
 
+        state.weatherLoaded = true;
         state.weatherData = {
           currentTemp: liveTemp,
           minTemp: todayMin !== undefined ? Math.round(todayMin) : state.weatherData.minTemp,
@@ -1922,6 +1947,16 @@
         showStatusBanner('Weather update completed (using offline/cached forecast).');
       }
       updateWeatherDisplays();
+      renderLiquidTab();
+    }
+
+    // Fluid per hour for the ride. The weather card and the Drinks tab both use it.
+    // Mild weather is assumed until a forecast has loaded.
+    function fluidRateMlHr() {
+      const t = state.weatherLoaded ? (state.weatherData.isPredictedDate ? state.weatherData.predictedTemp : state.weatherData.currentTemp) : 20;
+      const base = t < 15 ? 500 : (t > 25 ? 850 : 650);
+      const adj = { easy: 0, moderate: 50, hard: 100 }[state.effortLevel] || 0;
+      return Math.min(1000, Math.round((base + adj) / 50) * 50);
     }
 
     function computeWeatherRecommendation(hrs) {
@@ -2001,7 +2036,7 @@
       const liqNaBadge = document.querySelector('[data-weather-sodium-badge]');
       if (liqNaBadge) liqNaBadge.textContent = `~${w.recNaHr} mg/h Na`;
 
-      window.__fuelWeather = { recNaHr: w.recNaHr, totalNa: w.totalNa, boxTemp, current: w.currentTemp, min: w.minTemp, max: w.maxTemp, humidity: w.humidity, condition: w.condition, predicted: !!state.weatherData.isPredictedDate };
+      window.__fuelWeather = { fluidHr: fluidRateMlHr(), recNaHr: w.recNaHr, totalNa: w.totalNa, boxTemp, current: w.currentTemp, min: w.minTemp, max: w.maxTemp, humidity: w.humidity, condition: w.condition, predicted: !!state.weatherData.isPredictedDate };
       document.dispatchEvent(new CustomEvent('fuel:weather', { detail: window.__fuelWeather }));
     }
 
@@ -2091,10 +2126,14 @@
       const alertBox = document.getElementById('pouch-alert-box');
       const alertSub = document.getElementById('pouch-alert-sub');
       if (alertBox && alertSub) {
-        if (calc.estimatedGelVolumeMl <= calc.totalFlaskCap) {
+        // A tiny overage still fits in real life (about 2% of capacity, at least 5 ml), so it is not worth another flask
+        const overBy = calc.estimatedGelVolumeMl - calc.totalFlaskCap;
+        if (overBy <= fillGrace(calc.totalFlaskCap)) {
           alertBox.className = 'rounded-xl px-3 py-2 text-xs font-semibold border bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-800';
           alertBox.firstChild.textContent = 'Fits Within Flask Capacity';
-          alertSub.textContent = `${calc.estimatedGelVolumeMl} ml gel fits inside ${calc.totalFlaskCap} ml capacity (${calc.totalFlaskCap - calc.estimatedGelVolumeMl} ml spare room across ${calc.activeFlaskCount} active flasks).`;
+          alertSub.textContent = overBy > 0
+            ? `${calc.estimatedGelVolumeMl} ml gel is ${overBy} ml over the ${calc.totalFlaskCap} ml capacity, which still fits in practice.`
+            : `${calc.estimatedGelVolumeMl} ml gel fits inside ${calc.totalFlaskCap} ml capacity (${calc.totalFlaskCap - calc.estimatedGelVolumeMl} ml spare room across ${calc.activeFlaskCount} active flasks).`;
         } else {
           alertBox.className = 'rounded-xl px-3 py-2 text-xs font-semibold border bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800';
           alertBox.firstChild.textContent = 'Exceeds Flask Capacity';
@@ -2112,8 +2151,7 @@
         flaskContainer.dataset.sig = flaskSig;
         flaskContainer.innerHTML = state.flasks.map((f, idx) => `
           <div class="p-2.5 rounded-xl border ${f.active ? 'surface-card border-indigo-200 dark:border-indigo-800' : 'surface-subtle border-slate-200 dark:border-slate-800 opacity-60'} flex items-center justify-between gap-3 text-xs">
-            <label class="inline-flex items-center gap-2 font-bold cursor-pointer select-none">
-              <input type="checkbox" ${f.active ? 'checked' : ''} onchange="toggleFlask(${f.id})" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+            <label class="inline-flex items-center gap-2 font-bold select-none">
               <span>Flask ${idx + 1}</span>
             </label>
             <div class="flex-1 max-w-xs mx-2">
@@ -2147,6 +2185,17 @@
           });
         });
         }
+      }
+
+      // Fill graphics: the gel fills the active flasks in order
+      {
+        let remaining = calc.estimatedGelVolumeMl;
+        const items = state.flasks.map((f) => {
+          let used = 0;
+          if (f.active) { used = Math.max(0, Math.min(f.cap, remaining)); remaining -= used; }
+          return { id: f.id, cap: f.cap, active: f.active, used };
+        });
+        updateFillGraphics(document.getElementById('pouch-sizes-container'), 'data-flask-slider', 'flask', items, remaining > fillGrace(calc.totalFlaskCap));
       }
 
       const mixSummary = document.getElementById('pouch-mix-summary');
@@ -2194,49 +2243,43 @@
             <td class="py-2.5 pr-4 font-bold">Maltodextrin</td>
             <td class="py-2.5 px-4 text-slate-500">${(BASE_MALTO_G * (calc.maltoFrac / 0.556)).toFixed(2)} g</td>
             <td class="py-2.5 px-4 font-extrabold text-indigo-600 dark:text-indigo-400">${calc.maltoG.toFixed(2)} g</td>
-            <td class="py-2.5 px-4 text-slate-500">Ratio ${state.maltoRatio.toFixed(2)} : ${state.fructoseRatio.toFixed(2)}</td>
             <td class="py-2.5 pl-4 text-right text-slate-400">Complex glucose polymer</td>
           </tr>
           <tr>
             <td class="py-2.5 pr-4 font-bold">Fructose</td>
             <td class="py-2.5 px-4 text-slate-500">${(BASE_FRUCTOSE_G * (calc.fructoseFrac / 0.444)).toFixed(2)} g</td>
             <td class="py-2.5 px-4 font-extrabold text-indigo-600 dark:text-indigo-400">${calc.fructoseG.toFixed(2)} g</td>
-            <td class="py-2.5 px-4 text-slate-500">Ratio ${state.maltoRatio.toFixed(2)} : ${state.fructoseRatio.toFixed(2)}</td>
             <td class="py-2.5 pl-4 text-right text-slate-400">Fruit sugar (GLUT5 pathway)</td>
           </tr>
           <tr>
             <td class="py-2.5 pr-4 font-bold">Pectin</td>
             <td class="py-2.5 px-4 text-slate-500">${BASE_PECTIN_G.toFixed(2)} g</td>
             <td class="py-2.5 px-4 font-bold text-slate-900 dark:text-white">${calc.pectinG.toFixed(2)} g</td>
-            <td class="py-2.5 px-4 text-slate-500">${calc.scaleFactor.toFixed(3)}× × ${state.consistency.toFixed(2)}× body</td>
             <td class="py-2.5 pl-4 text-right text-slate-400">Gelling &amp; consistency agent</td>
           </tr>
           <tr class="${state.sodiumEnabled ? '' : 'opacity-40'}">
             <td class="py-2.5 pr-4 font-bold">Sodium citrate</td>
             <td class="py-2.5 px-4 text-slate-500">Optional</td>
             <td class="py-2.5 px-4 font-bold text-slate-900 dark:text-white">${calc.sodiumCitrateG.toFixed(2)} g</td>
-            <td class="py-2.5 px-4 text-slate-500">${state.sodiumEnabled ? `${state.sodiumMgHr} mg/h Na` : 'Disabled'}</td>
             <td class="py-2.5 pl-4 text-right text-slate-400">~23% Na by mass</td>
           </tr>
           <tr class="${state.bcaaEnabled ? '' : 'opacity-40'}">
             <td class="py-2.5 pr-4 font-bold">BCAAs</td>
             <td class="py-2.5 px-4 text-slate-500">${BASE_BCAA_G.toFixed(2)} g</td>
             <td class="py-2.5 px-4 font-bold text-slate-900 dark:text-white">${calc.bcaaG.toFixed(2)} g</td>
-            <td class="py-2.5 px-4 text-slate-500">${state.bcaaEnabled ? 'Scales with batch' : 'Disabled'}</td>
             <td class="py-2.5 pl-4 text-right text-slate-400">Amino acids</td>
           </tr>
           <tr>
             <td class="py-2.5 pr-4 font-bold">Water (top-up)</td>
             <td class="py-2.5 px-4 text-slate-500">${BASE_WATER_G.toFixed(2)} g</td>
             <td class="py-2.5 px-4 font-extrabold text-blue-600 dark:text-blue-400">${calc.waterG.toFixed(2)} g (${Math.round(calc.waterG)} ml)</td>
-            <td class="py-2.5 px-4 text-slate-500">${calc.scaleFactor.toFixed(3)}× × ${(1 / state.consistency).toFixed(2)}× runniness</td>
             <td class="py-2.5 pl-4 text-right text-slate-400">Adjusts gel flow</td>
           </tr>
           <tr class="border-t-2 border-slate-300 dark:border-slate-700 font-extrabold">
             <td class="py-3 pr-4">Total Mass</td>
             <td class="py-3 px-4 text-slate-500">210.92 g</td>
             <td class="py-3 px-4 text-indigo-600 dark:text-indigo-400">${calc.totalMassG.toFixed(2)} g</td>
-            <td colspan="2" class="py-3 pl-4 text-right text-slate-500">Final Volume: ${calc.estimatedGelVolumeMl} ml · Final Carbs: ${calc.actualCarbsG.toFixed(2)} g</td>
+            <td class="py-3 pl-4 text-right text-slate-500">Final Volume: ${calc.estimatedGelVolumeMl} ml · Final Carbs: ${calc.actualCarbsG.toFixed(2)} g</td>
           </tr>
         `;
       }
@@ -2245,6 +2288,58 @@
     }
 
     // Updates existing flask/bottle rows in place, so a slider being dragged is never replaced
+    // --- Fill graphics for flask and bottle rows ---
+    const fillGrace = (cap) => Math.max(5, Math.round(cap * 0.02));
+    const FILL_SHAPES = {
+      flask:  { top: 12, h: 42.5, body: 'M11 3h10v8.5c4.3 1.8 7 5.2 7 9.5v28.5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V21c0-4.3 2.7-7.7 7-9.5z', extra: '' },
+      bottle: { top: 14, h: 40.5, body: 'M12 9h8v4.5l3.2 3.2C25 18.4 26 20.5 26 23v26.5a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5V23c0-2.5 1-4.6 2.8-6.3L12 13.5z', extra: '<rect class="fi-cap" x="10.5" y="2" width="11" height="7" rx="2"/>' }
+    };
+    function fillIconHTML(kind, uid) {
+      const sh = FILL_SHAPES[kind], id = `fi-${kind}-${uid}`;
+      return `<span class="fillicon" data-kind="${kind}" data-state="empty" style="--fill:0; --top:${sh.top}; --h:${sh.h}" role="img" aria-label="${kind} fill level">
+        <svg viewBox="0 0 32 58" aria-hidden="true">
+          <defs><clipPath id="${id}"><path d="${sh.body}"/></clipPath></defs>
+          <path class="fi-bg" d="${sh.body}"/>
+          <g clip-path="url(#${id})"><g class="fi-liquid"><g class="fi-wave"><path d="M-16 0q4-3 8 0t8 0 8 0 8 0 8 0 8 0 8 0V70H-16z"/></g></g></g>
+          <path class="fi-outline" d="${sh.body}"/>${sh.extra}
+          <g class="fi-warn"><circle cx="26" cy="9" r="6"/><path d="M26 6v3.6M26 11.6v.01"/></g>
+        </svg></span>`;
+    }
+    // items: [{ id, cap, active, used }] in row order; used = ml of liquid that goes into that container
+    function updateFillGraphics(container, attr, kind, items, overflow) {
+      if (!container) return;
+      let lastActive = -1;
+      items.forEach((it, i) => { if (it.active) lastActive = i; });
+      items.forEach((it, i) => {
+        const slider = container.querySelector(`[${attr}="${it.id}"]`);
+        if (!slider) return;
+        const row = slider.parentElement.parentElement;
+        let icon = row.querySelector('.fillicon');
+        const fresh = !icon;
+        if (fresh) { row.insertAdjacentHTML('afterbegin', fillIconHTML(kind, it.id)); icon = row.querySelector('.fillicon'); }
+        const frac = it.active && it.cap ? Math.max(0, Math.min(1, it.used / it.cap)) : 0;
+        const state = !it.active ? 'off' : (overflow && i === lastActive ? 'over' : (frac >= 0.995 ? 'full' : (frac <= 0.005 ? 'empty' : 'part')));
+        icon._want = { frac, state };   // always apply the latest values, even from a delayed step
+        const apply = () => {
+          const w = icon._want;
+          icon.style.setProperty('--fill', w.frac.toFixed(3));
+          if (icon.dataset.state !== w.state) icon.dataset.state = w.state;
+        };
+        const label = !it.active ? `${kind} switched off` : `${Math.round(frac * 100)}% full${overflow && i === lastActive ? ', batch does not fit' : ''}`;
+        if (icon.getAttribute('aria-label') !== label) { icon.setAttribute('aria-label', label); icon.title = label; }
+        // New rows start empty and fill up, so adding a container is visible
+        if (fresh) requestAnimationFrame(() => requestAnimationFrame(apply)); else apply();
+        // Small note for a part-filled flask, e.g. "· 52 ml"
+        const nameSpan = row.querySelector('label span');
+        if (nameSpan && kind === 'flask') {
+          let note = row.querySelector('.fillnote');
+          const text = it.active && state === 'part' ? `· ${Math.round(it.used)} ml` : '';
+          if (!note && text) { note = document.createElement('small'); note.className = 'fillnote'; nameSpan.after(note); }
+          if (note && note.textContent !== text) { note.textContent = text; }
+        }
+      });
+    }
+
     function syncCapacityRows(container, list, attr) {
       list.forEach((it) => {
         const sl = container.querySelector(`[${attr}="${it.id}"]`);
@@ -2287,7 +2382,26 @@
       const hours = parseDurationHours(state.liqDurationStr);
       const totalCarbs = state.liqCarbsPerHour * hours;
       const activeBottles = state.liqBottles.filter(b => b.active);
-      const totalVolMl = activeBottles.reduce((s, b) => s + b.cap, 0);
+      // Drink needed for the ride (hours x fluid per hour); the mix strength is whatever the carbs make of it
+      const capMl = activeBottles.reduce((s, b) => s + b.cap, 0);
+      const fluidHrNeed = fluidRateMlHr();
+      const totalVolMl = Math.round((hours * fluidHrNeed) / 10) * 10;
+      const fitsBottles = totalVolMl <= capMl + fillGrace(capMl);
+      let leftMl = totalVolMl;
+      const usedMl = activeBottles.map((b, i) => {
+        let u = Math.max(0, Math.min(b.cap, leftMl)); leftMl -= u;
+        if (i === activeBottles.length - 1 && fitsBottles && leftMl > 0) { u += leftMl; leftMl = 0; }  // tiny overage still fits
+        return u;
+      });
+      const usedById = new Map(activeBottles.map((b, i) => [b.id, usedMl[i]]));
+      // Refill plan: the bottles run dry after capMl / fluid-per-hour, and each stop tops them up again
+      const refillMl = fitsBottles ? 0 : totalVolMl - capMl;
+      const dryHours = capMl > 0 && fluidHrNeed > 0 ? capMl / fluidHrNeed : 0;
+      const refillCount = capMl > 0 ? Math.ceil(refillMl / capMl) : 0;
+      const refillCarbs = totalVolMl > 0 ? totalCarbs * (refillMl / totalVolMl) : 0;
+      const fmtHm = (h) => { const m = Math.round((h * 60) / 5) * 5; return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`; };
+      const joinList = (a) => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a.join('');
+      const showRefill = refillMl > 0 && activeBottles.length > 0;
       const carbPct = totalVolMl > 0 ? (totalCarbs / totalVolMl) * 100 : 0;
       const fluidHr = hours > 0 ? Math.round(totalVolMl / hours) : 0;
 
@@ -2298,7 +2412,7 @@
       if (card1FluidPill) card1FluidPill.textContent = `${fluidHr} ml/h`;
 
       // Bottles Render
-      document.getElementById('liq-bottle-cap-badge').textContent = `${totalVolMl} ml Cap`;
+      document.getElementById('liq-bottle-cap-badge').textContent = `${capMl} ml Cap`;
       document.getElementById('liq-bottle-count-label').textContent = `${activeBottles.length}`;
 
       const bottleContainer = document.getElementById('liq-bottles-container');
@@ -2310,8 +2424,7 @@
         bottleContainer.dataset.sig = bottleSig;
         bottleContainer.innerHTML = state.liqBottles.map((b, idx) => `
           <div class="p-2.5 rounded-xl border ${b.active ? 'surface-card border-indigo-200 dark:border-indigo-800' : 'surface-subtle border-slate-200 dark:border-slate-800 opacity-60'} flex items-center justify-between gap-3 text-xs">
-            <label class="inline-flex items-center gap-2 font-bold cursor-pointer select-none">
-              <input type="checkbox" ${b.active ? 'checked' : ''} onchange="toggleBottle(${b.id})" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+            <label class="inline-flex items-center gap-2 font-bold select-none">
               <span>Bottle ${idx + 1}</span>
             </label>
             <div class="flex-1 max-w-xs mx-2">
@@ -2347,6 +2460,43 @@
         }
       }
 
+      // Fit message, strength note and fill graphics: the drink fills the bottles in order
+      const bAlert = document.getElementById('liq-alert-box'), bSub = document.getElementById('liq-alert-sub');
+      if (bAlert && bSub) {
+        const bOver = totalVolMl - capMl;
+        if (fitsBottles) {
+          bAlert.className = 'rounded-xl px-3 py-2 text-xs font-semibold border bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-800';
+          bAlert.firstChild.textContent = 'Fits Within Bottle Capacity';
+          bSub.textContent = bOver > 0
+            ? `${totalVolMl} ml of drink is ${bOver} ml over the ${capMl} ml capacity, which still fits in practice.`
+            : `${totalVolMl} ml of drink fits in ${capMl} ml of bottles (${capMl - totalVolMl} ml spare).`;
+        } else {
+          bAlert.className = 'rounded-xl px-3 py-2 text-xs font-semibold border bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800';
+          if (capMl <= 0) {
+            bAlert.firstChild.textContent = 'Add a Bottle';
+            bSub.textContent = `${totalVolMl} ml of drink is needed for this ride. Add at least one bottle to carry it.`;
+          } else {
+            const stops = Array.from({ length: refillCount }, (_, k) => fmtHm((k + 1) * dryHours));
+            const plural = refillCount > 1 ? 's' : '';
+            bAlert.firstChild.textContent = refillCount > 1 ? `Refills Needed (${refillCount} stops)` : 'Refill Needed (1 stop)';
+            bSub.textContent = `You need ${totalVolMl} ml for this ride (${fluidHrNeed} ml/hr over ${hours.toFixed(1)} h) and the bottles hold ${capMl} ml. They run dry after about ${fmtHm(dryHours)}, so plan ${refillCount} refill${plural} (${refillMl} ml in total) at roughly ${joinList(stops)}. Pack about ${refillCarbs.toFixed(0)} g of carbs for the refill${plural}; the Refills column shows the amounts. Bigger or extra bottles would avoid the stop.`;
+          }
+        }
+      }
+      const sNote = document.getElementById('liq-strength-note');
+      if (sNote) {
+        const pct = carbPct;
+        let tone = 'text-emerald-700 dark:text-emerald-300', verdict = 'good';
+        if (pct > 12) { tone = 'text-red-700 dark:text-red-300'; verdict = 'too thick. Aim for 6-10%: lower Carbs / Hour, or carry more fluid'; }
+        else if (pct > 10) { tone = 'text-amber-700 dark:text-amber-300'; verdict = 'a little thick. Aim for 6-10%'; }
+        else if (pct > 0 && pct < 4) { tone = 'text-slate-500 dark:text-slate-400'; verdict = 'very light, mostly hydration'; }
+        const assumed = state.weatherLoaded ? '' : ` Fluid assumes ${fluidHrNeed} ml/hr (mild weather) until you check the forecast.`;
+        sNote.className = 'text-xs font-semibold leading-snug ' + tone;
+        sNote.textContent = totalCarbs > 0 && totalVolMl > 0 ? `Mix strength ${pct.toFixed(1)}% (${totalCarbs.toFixed(0)} g in ${totalVolMl} ml): ${verdict}.${assumed}` : '';
+      }
+      updateFillGraphics(document.getElementById('liq-bottles-container'), 'data-bottle-slider', 'bottle',
+        state.liqBottles.map((b) => ({ id: b.id, cap: b.cap, active: b.active, used: b.active ? (usedById.get(b.id) || 0) : 0 })), !fitsBottles && capMl <= 0);
+
       document.getElementById('liq-mix-summary').textContent = groupSizes(activeBottles.map(b => b.cap)) || 'No active bottles';
       document.getElementById('liq-allocation-summary').textContent = `${totalVolMl} ml total drink`;
 
@@ -2364,24 +2514,31 @@
             <th class="py-2.5 pr-4 font-bold">Ingredient</th>
             <th class="py-2.5 px-4 font-bold">Basis</th>
             ${bottleHeaders}
+            ${showRefill ? `<th class="py-2.5 px-3 font-bold text-right whitespace-nowrap">Refills <span class="text-[11px] font-semibold text-slate-400">(${refillMl} ml)</span></th>` : ''}
             <th class="py-2.5 pl-4 font-bold text-right whitespace-nowrap">Batch Amount</th>
           </tr>
         `;
       }
 
-      // Helper to allocate a batch quantity proportionally across active bottles by capacity
+      // Helper to allocate a batch quantity across active bottles by how much drink each one holds
       const renderBottleCells = (batchAmount, unit, decimals = 2, isEnabled = true, isVolumeTarget = false) => {
         if (activeBottles.length === 0) return '';
-        return activeBottles.map((b) => {
+        const bottleCells = activeBottles.map((b) => {
           if (!isEnabled) {
             return `<td class="py-2.5 px-3 text-right text-slate-400">—</td>`;
           }
           if (isVolumeTarget) {
-            return `<td class="py-2.5 px-3 text-right font-bold text-blue-600 dark:text-blue-400 whitespace-nowrap">To ${b.cap} ml</td>`;
+            return `<td class="py-2.5 px-3 text-right font-bold text-blue-600 dark:text-blue-400 whitespace-nowrap">To ${Math.round(usedById.get(b.id) || 0)} ml</td>`;
           }
-          const share = totalVolMl > 0 ? (batchAmount * (b.cap / totalVolMl)) : 0;
+          const share = totalVolMl > 0 ? (batchAmount * ((usedById.get(b.id) || 0) / totalVolMl)) : 0;
           return `<td class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">${share.toFixed(decimals)} ${unit}</td>`;
         }).join('');
+        if (!showRefill) return bottleCells;
+        let refillCell;
+        if (!isEnabled) refillCell = `<td class="py-2.5 px-3 text-right text-slate-400">—</td>`;
+        else if (isVolumeTarget) refillCell = `<td class="py-2.5 px-3 text-right font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap">${refillMl} ml</td>`;
+        else refillCell = `<td class="py-2.5 px-3 text-right font-semibold text-amber-700 dark:text-amber-300 whitespace-nowrap">${(totalVolMl > 0 ? batchAmount * (refillMl / totalVolMl) : 0).toFixed(decimals)} ${unit}</td>`;
+        return bottleCells + refillCell;
       };
 
       // Formulations Table
@@ -2397,12 +2554,12 @@
         if (lemonReadout) lemonReadout.textContent = `${lemonMl.toFixed(1)} ml`;
 
         const lemonBasisBadge = document.getElementById('liq-lemon-basis-badge');
-        if (lemonBasisBadge) lemonBasisBadge.textContent = `${totalVolMl} ml bottles · ${sucroseG.toFixed(0)} g sugar`;
+        if (lemonBasisBadge) lemonBasisBadge.textContent = `${totalVolMl} ml drink · ${sucroseG.toFixed(0)} g sugar`;
 
         const lemonHint = document.getElementById('liq-hint-lemon');
         if (lemonHint) {
           lemonHint.textContent = state.liqLemonEnabled
-            ? `Scaled to ${totalVolMl} ml bottle capacity & ${sucroseG.toFixed(1)} g sucrose for sweetness balance.`
+            ? `Scaled to ${totalVolMl} ml of drink & ${sucroseG.toFixed(1)} g sucrose for sweetness balance.`
             : 'Lemon / lime juice disabled.';
         }
       } else {
@@ -2463,7 +2620,7 @@
             </tr>
             <tr class="${state.liqLemonEnabled ? '' : 'opacity-40'}">
               <td class="py-2.5 pr-4 font-bold">Lemon / Lime Juice</td>
-              <td class="py-2.5 px-4 text-slate-500">${sucroseG.toFixed(0)} g sugar · ${totalVolMl} ml bottles</td>
+              <td class="py-2.5 px-4 text-slate-500">${sucroseG.toFixed(0)} g sugar · ${totalVolMl} ml drink</td>
               ${renderBottleCells(lemonMl, 'ml', 1, state.liqLemonEnabled)}
               <td class="py-2.5 pl-4 text-right font-extrabold text-amber-600 dark:text-amber-400 whitespace-nowrap">${lemonMl.toFixed(1)} ml</td>
             </tr>
@@ -2685,6 +2842,7 @@
           const liqEffort = document.getElementById('liq-weather-select-effort');
           if (liqEffort) liqEffort.value = e.target.value;
           updateWeatherDisplays();
+          renderLiquidTab();
         });
       }
       const liqEffortSelect = document.getElementById('liq-weather-select-effort');
@@ -2694,6 +2852,7 @@
           const gelEffort = document.getElementById('weather-select-effort');
           if (gelEffort) gelEffort.value = e.target.value;
           updateWeatherDisplays();
+          renderLiquidTab();
         });
       }
 
@@ -2755,14 +2914,6 @@
           }
         });
       }
-      const btnClearFlasks = document.getElementById('btn-clear-flasks');
-      if (btnClearFlasks) {
-        btnClearFlasks.addEventListener('click', () => {
-          state.flasks.forEach(f => { f.active = false; });
-          renderGelTab();
-        });
-      }
-
       // Wire Gel Consistency dropdown listener
       const consistencySelect = document.getElementById('gel-select-consistency');
       if (consistencySelect) {
@@ -3185,16 +3336,15 @@
       bc.addEventListener('input', refreshAll);
     }
 
-    // Flask size buttons: set the size of every ticked flask (or all flasks if none are ticked)
+    // Flask size buttons: set the size of every flask
     var fc = $('pouch-sizes-container');
     if (fc) {
       var fsizes = [150, 250, 350, 500].map(function (v) { return { label: v + '<small>ml</small>', v: v }; });
       var fsl = function () {
         var all = Array.prototype.slice.call(fc.querySelectorAll('input[type="range"]'));
-        var on = all.filter(function (x) { var c = x.parentElement.parentElement.querySelector('input[type="checkbox"]'); return c && c.checked; });
-        return on.length ? on : all;
+        return all;
       };
-      fc.before(group('Quick size (active flasks)', fsizes, function (o) { var a = fsl(); return a.length && a.every(function (x) { return +x.value === o.v; }); }, function (o) { fsl().forEach(function (x) { x.value = o.v; fire(x); }); }));
+      fc.before(group('Quick size (all flasks)', fsizes, function (o) { var a = fsl(); return a.length && a.every(function (x) { return +x.value === o.v; }); }, function (o) { fsl().forEach(function (x) { x.value = o.v; fire(x); }); }));
       new MutationObserver(function () { refreshAll(); }).observe(fc, { childList: true });
       fc.addEventListener('input', refreshAll); fc.addEventListener('change', refreshAll);
     }
@@ -3382,7 +3532,7 @@
         var t = last.boxTemp, cond = t < 15 ? 'cool' : (t > 25 ? 'hot' : 'mild');
         setAttr(root, 'data-cond', cond);
         setText(q('.wxh-title'), COND[cond].title); setText(q('.wxh-band'), Math.round(t) + '\u00b0C ' + (last.predicted ? 'forecast' : 'now')); setText(q('.wxh-locname'), loc.textContent.replace(/\s+/g, ' ').trim());
-        setText(q('.wxh-fluid'), String(fluidFor(cond, effort ? effort.value : 'easy'))); setText(q('.wxh-sodium'), String(last.recNaHr));
+        setText(q('.wxh-fluid'), String(last.fluidHr != null ? last.fluidHr : fluidFor(cond, effort ? effort.value : 'easy'))); setText(q('.wxh-sodium'), String(last.recNaHr));
         setText(q('.wxh-summary'), last.condition + ' \u2022 ' + last.min + '\u00b0C - ' + last.max + '\u00b0C');
       };
       insts.push(inst); inst.render();
