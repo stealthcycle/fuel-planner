@@ -312,7 +312,9 @@
 
     /* ===== Presets, ratio chips, recipe card, print ===== */
     .chip-title { font-size: 0.75rem; font-weight: 700; color: var(--muted); margin: 0 0 0.35rem; }
-    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+    /* Equal columns: 4 buttons sit 4 across (or 2 x 2), never 3 + 1 */
+    .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.2rem, 1fr)); gap: 0.4rem; margin-bottom: 0.6rem; }
+    .chips > .chip { min-width: 0; }
     .chip { flex: 1 1 0; min-width: 4.2rem; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 14px; padding: 0.5rem 0.5rem; font-size: 0.85rem; font-weight: 700; line-height: 1.15; cursor: pointer; text-align: center; transition: background .12s, border-color .12s; }
     .chip small { display: block; margin-top: 0.1rem; font-size: 0.68rem; font-weight: 500; color: var(--muted); }
     .chip:hover { border-color: #2F5BEA; }
@@ -684,6 +686,26 @@
     #gel-scaled-subtitle, #gel-kpi-mass, #gel-kpi-powders, #gel-kpi-hours, #liq-kpi-time-sub, #liq-summary-powders,
     #gel-summary-totals-inline, #gel-summary-ratio-inline { display: none !important; }
     div:has(> #gel-summary-totals-inline) { display: none !important; }
+    /* Flask / bottle rows (Advanced): icon, name, slider and value on one line when there is room,
+       otherwise the slider drops under the name and uses the full row width */
+    html:not([data-mode="basic"]) #pouch-sizes-container, html:not([data-mode="basic"]) #liq-bottles-container { container-type: inline-size; }
+    html:not([data-mode="basic"]) :is(#pouch-sizes-container, #liq-bottles-container) > div {
+      display: grid !important; grid-template-columns: auto 5.4rem 1fr 4.2rem; grid-template-areas: "icon label slider value";
+      align-items: center; column-gap: 0.85rem; row-gap: 0.1rem; padding: 0.7rem 0.95rem; }
+    html:not([data-mode="basic"]) :is(#pouch-sizes-container, #liq-bottles-container) > div > .fillicon { grid-area: icon; margin: 0; }
+    html:not([data-mode="basic"]) :is(#pouch-sizes-container, #liq-bottles-container) > div > label { grid-area: label; }
+    html:not([data-mode="basic"]) :is(#pouch-sizes-container, #liq-bottles-container) > div > div { grid-area: slider; max-width: none !important; margin: 0 !important; min-width: 0; }
+    html:not([data-mode="basic"]) :is(#pouch-sizes-container, #liq-bottles-container) > div > span:last-child { grid-area: value; text-align: right; width: auto !important; font-size: 0.9rem; }
+    html:not([data-mode="basic"]) :is(#pouch-sizes-container, #liq-bottles-container) input[type="range"] { height: 2rem; display: block; }
+    @container (max-width: 470px) {
+      html:not([data-mode="basic"]) :is(#pouch-sizes-container, #liq-bottles-container) > div { grid-template-columns: auto 1fr auto; grid-template-areas: "icon label value" "icon slider slider"; }
+    }
+    @media (pointer: coarse) {
+      html:not([data-mode="basic"]) :is(#pouch-sizes-container, #liq-bottles-container) input[type="range"] { height: 2.4rem; }
+      html:not([data-mode="basic"]) :is(#pouch-sizes-container, #liq-bottles-container) input[type="range"]::-webkit-slider-runnable-track { height: 0.6rem; }
+      html:not([data-mode="basic"]) :is(#pouch-sizes-container, #liq-bottles-container) input[type="range"]::-webkit-slider-thumb { height: 1.7rem; width: 1.7rem; margin-top: -0.55rem; }
+      html:not([data-mode="basic"]) :is(#pouch-sizes-container, #liq-bottles-container) input[type="range"]::-moz-range-thumb { height: 1.7rem; width: 1.7rem; }
+    }
   </style>
   <style id="tw-static">
 /* ===== Static styles that replace the Tailwind CDN: reset + only the utility classes this page uses ===== */
