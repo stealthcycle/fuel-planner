@@ -680,6 +680,10 @@
     .site-foot p { margin: 0; }
     .site-foot a { color: inherit; text-decoration: underline; }
     .site-foot a:hover { color: var(--ink); }
+    /* Recipe card: hide lines that repeat what the tiles and badges already show */
+    #gel-scaled-subtitle, #gel-kpi-mass, #gel-kpi-powders, #gel-kpi-hours, #liq-kpi-time-sub, #liq-summary-powders,
+    #gel-summary-totals-inline, #gel-summary-ratio-inline { display: none !important; }
+    div:has(> #gel-summary-totals-inline) { display: none !important; }
   </style>
   <style id="tw-static">
 /* ===== Static styles that replace the Tailwind CDN: reset + only the utility classes this page uses ===== */
@@ -2630,7 +2634,7 @@ img,video{max-width:100%;height:auto}
             <td class="py-3 pr-4">Total Mass</td>
             <td class="py-3 px-4 text-slate-500">210.92 g</td>
             <td class="py-3 px-4 text-indigo-600 dark:text-indigo-400">${calc.totalMassG.toFixed(2)} g</td>
-            <td class="py-3 pl-4 text-right text-slate-500">Final Volume: ${calc.estimatedGelVolumeMl} ml · Final Carbs: ${calc.actualCarbsG.toFixed(2)} g</td>
+            <td class="py-3 pl-4"></td>
           </tr>
         `;
       }
@@ -3757,7 +3761,7 @@ img,video{max-width:100%;height:auto}
         setText($('liq-kpi-carbs'), carbs); setText($('liq-kpi-carbs-sub'), 'Strength ' + ($('liq-stat-carb-pct').textContent || '').trim());
         setText($('liq-kpi-time'), fmtT(mins)); setText($('liq-kpi-time-sub'), (mins / 60).toFixed(2) + ' hours total');
         setText($('liq-kpi-rate'), (parseFloat($('liq-input-carbs-hr').value) || 0) + ' g/h'); setText($('liq-kpi-rate-sub'), 'Fluid ' + ($('liq-stat-fluid-hr').textContent || '').trim());
-        setText($('liq-recipe-sub'), 'Scaled for ' + vol + ' of drink with ' + carbs + ' carbs. Dissolve powders or sugar in warm water first, add lemon and salts, then top up to volume.');
+        setText($('liq-recipe-sub'), 'Dissolve powders or sugar in warm water first, add lemon and salts, then top up to volume.');
       };
       var q = false; new MutationObserver(function () { if (q) return; q = true; requestAnimationFrame(function () { q = false; fill(); }); }).observe(document.body, { subtree: true, childList: true, characterData: true });
       fill();
