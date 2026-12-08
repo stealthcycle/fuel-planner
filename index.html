@@ -672,6 +672,27 @@
     .na-unit { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
     html.m .na-chip { min-height: 2.4rem; }
     .na-row.is-off .na-chips, .na-row.is-off input { opacity: 0.55; }
+    /* Effort zone buttons replace the drop-down in both modes (the drop-down stays in the page, hidden, as the source of truth) */
+    .eff-hidden { display: none !important; }
+    /* Level colours: light -> dark as the ride gets longer or harder */
+    .chip.on[data-level="1"] { background: #BFD0FF; border-color: #7C9CFF; color: #0B2A5B; }
+    .chip.on[data-level="1"] small { color: rgba(11,42,91,.75); }
+    .chip.on[data-level="2"] { background: #5B84F5; border-color: #5B84F5; color: #fff; }
+    .chip.on[data-level="3"] { background: #1E3FB0; border-color: #1E3FB0; color: #fff; }
+    .chip[data-level]:not(.on)::before { content: ""; display: block; height: 3px; width: 1.4rem; margin: 0 auto 0.3rem; border-radius: 2px; background: #BFD0FF; }
+    .chip[data-level="2"]:not(.on)::before { background: #5B84F5; }
+    .chip[data-level="3"]:not(.on)::before { background: #1E3FB0; }
+    .chip.on[data-level]::before { content: ""; display: block; height: 3px; width: 1.4rem; margin: 0 auto 0.3rem; border-radius: 2px; background: currentColor; opacity: .55; }
+    /* Reset button + undo toast */
+    .reset-row { display: flex; justify-content: flex-end; margin-top: 0.7rem; }
+    .reset-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.1rem; padding: 0.25rem 0.85rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    .reset-btn:hover { color: var(--ink); border-color: #2F5BEA; }
+    .reset-btn svg { width: 0.95rem; height: 0.95rem; }
+    html.m .reset-btn { min-height: 2.5rem; }
+    #reset-toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%) translateY(150%); z-index: 60; display: flex; align-items: center; gap: 0.9rem; padding: 0.55rem 0.7rem 0.55rem 1rem; border-radius: 999px; background: #0B2A5B; color: #fff; font-size: 0.85rem; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.3); transition: transform .25s ease; pointer-events: none; max-width: calc(100vw - 2rem); }
+    #reset-toast.show { transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    #reset-toast button { border: 0; border-radius: 999px; padding: 0.35rem 0.9rem; background: #fff; color: #0B2A5B; font-weight: 800; font-size: 0.82rem; cursor: pointer; min-height: 2rem; }
+    @media print { .reset-row, #reset-toast { display: none !important; } }
   </style>
 </head>
 <body class="h-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased">
@@ -3312,7 +3333,7 @@
       var box = document.createElement('div'), t = document.createElement('div'), row = document.createElement('div');
       t.className = 'chip-title'; t.textContent = title; row.className = 'chips'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', title);
       opts.forEach(function (o) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.innerHTML = o.label;
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.innerHTML = o.label; if (o.level) b.setAttribute('data-level', o.level);
         b.addEventListener('click', function () { pick(o); setTimeout(refreshAll, 0); }); o.el = b; row.appendChild(b);
       });
       box.appendChild(t); box.appendChild(row);
@@ -3346,8 +3367,9 @@
       function apply() { t.applying = true; t.carb.value = suggest(minsOf(t.dur), effort()); fire(t.carb); t.applying = false; paintSlider(t.carb, false); refreshAll(); }
       t.apply = apply;
 
-      var rides = [{ label: 'Coffee Ride<small>&lt;2 hrs</small>', h: 2 }, { label: 'Fondo<small>2-5 hrs</small>', h: 4 }, { label: 'Epic<small>5+ hrs</small>', h: 6 }];
-      durBlock.before(group('Ride duration', rides, function (o) { return Math.abs(minsOf(t.dur) - o.h * 60) < 0.5; }, function (o) { t.manual = false; t.dur.value = fmtT(o.h * 60); fire(t.dur); paintSlider(t.dur, true); }));
+      var rides = [{ label: 'Coffee Ride<small>&lt;2 hrs</small>', h: 2, level: 1, lo: 0, hi: 120 }, { label: 'Fondo<small>2-5 hrs</small>', h: 4, level: 2, lo: 120, hi: 300 }, { label: 'Epic<small>5+ hrs</small>', h: 6, level: 3, lo: 300, hi: 1e9 }];
+      // A button stays lit for the whole range it covers, and goes from light to dark as the ride gets longer
+      durBlock.before(group('Ride duration', rides, function (o) { var m = minsOf(t.dur); return m > o.lo && m <= o.hi || (o.lo === 0 && m <= o.hi); }, function (o) { t.manual = false; t.dur.value = fmtT(o.h * 60); fire(t.dur); paintSlider(t.dur, true); }));
       var eb = $(t.p === 'gel' ? 'weather-select-effort' : 'liq-weather-select-effort'); eb = eb && eb.closest('.surface-subtle');
       if (eb) durBlock.after(eb);
       var amounts = [30, 60, 90, 120].map(function (v) { return { label: v + '<small>g/h</small>', v: v }; });
@@ -3359,6 +3381,8 @@
     ['weather-select-effort', 'liq-weather-select-effort'].forEach(function (id) {
       var s = $(id); if (s) s.addEventListener('change', function () { tabs.forEach(function (t) { if (t.apply) { t.manual = false; t.apply(); } }); });
     });
+
+    window.__fuelPlan = { tabs: tabs, paintSlider: paintSlider, refreshAll: refreshAll };
 
     // Ratio buttons
     var RATIOS = [{ label: '1 : 0.8<small>Gel default</small>', m: 1, f: 0.8 }, { label: '1 : 1<small>Even split</small>', m: 1, f: 1 }, { label: '2 : 1<small>Glucose heavy</small>', m: 2, f: 1 }];
@@ -3679,7 +3703,7 @@
       var t = document.createElement('div'); t.className = 'chip-title'; t.textContent = title;
       var row = document.createElement('div'); row.className = 'chips'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', title);
       opts.forEach(function (o) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.innerHTML = o.label;
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.innerHTML = o.label; if (o.level) b.setAttribute('data-level', o.level);
         b.addEventListener('click', function () { pick(o); setTimeout(schedule, 0); }); o.el = b; row.appendChild(b);
       });
       box.appendChild(t); box.appendChild(row);
@@ -3729,11 +3753,11 @@
 
       // Ride card
       var ride = dur.closest('.surface-card'); ride.classList.add('ridecard');
-      var effBlock = eff.closest('.surface-subtle'); effBlock.classList.add('adv-only');
+      var effBlock = eff.closest('.surface-subtle'); effBlock.classList.add('eff-hidden');
       for (var n = effBlock.nextElementSibling; n; n = n.nextElementSibling) n.classList.add('carbs-detail');
-      var ec = chips('How hard is the ride?', [{ label: 'Steady<small>Zone 2</small>', v: 'easy' }, { label: 'Tempo<small>Zone 3</small>', v: 'moderate' }, { label: 'Hard<small>Zone 4+</small>', v: 'hard' }],
+      var ec = chips('How hard is the ride?', [{ label: 'Steady<small>Zone 2</small>', v: 'easy', level: 1 }, { label: 'Tempo<small>Zone 3</small>', v: 'moderate', level: 2 }, { label: 'Hard<small>Zone 4+</small>', v: 'hard', level: 3 }],
         function (o) { return eff.value === o.v; }, function (o) { eff.value = o.v; fire(eff, 'change'); });
-      effBlock.before(ec); refreshers.push(ec.refresh);
+      ec.classList.remove('basic-only'); effBlock.before(ec); refreshers.push(ec.refresh);
       var line = document.createElement('div'); line.className = 'basic-only basic-line';
       line.innerHTML = '<span>Carbs per hour</span><b class="bl-val"></b><button type="button" class="bl-btn">Change</button>';
       effBlock.after(line);
@@ -3813,6 +3837,84 @@
   }
   function init() { setup('gel-input-sodium', 'gel-toggle-sodium'); setup('liq-input-sodium-hr', 'liq-toggle-sodium'); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KEYS = {
+    gel: ['durationStr', 'carbsPerHour', 'maltoRatio', 'fructoseRatio', 'sodiumMgHr', 'sodiumEnabled', 'consistency', 'flasks', 'flasksManual', 'effortLevel'],
+    liq: ['liqDurationStr', 'liqCarbsPerHour', 'liqFormulationMode', 'liqMaltoRatio', 'liqFructoseRatio', 'liqLemonEnabled', 'liqLemonRateMl750', 'liqSodiumMgHr', 'liqSodiumEnabled', 'liqBottles', 'bottlesManual', 'effortLevel']
+  };
+  var EFFORT = ['weather-select-effort', 'liq-weather-select-effort'];
+  var T = {
+    gel: { panel: 'gel-tab-panel', idx: 0, dur: 'gel-input-duration', carb: 'gel-input-carbs-hr', render: function () { renderGelTab(); }, name: 'Gel plan' },
+    liq: { panel: 'liquid-tab-panel', idx: 1, dur: 'liq-input-duration', carb: 'liq-input-carbs-hr', render: function () { renderLiquidTab(); }, name: 'Drink plan' }
+  };
+  var clone = function (v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); };
+  var initial = {}, last = null, timer = null;
+
+  function controls(key) {
+    return [].slice.call($(T[key].panel).querySelectorAll('input[id],select[id]')).filter(function (e) {
+      return (/^(gel|liq)-/.test(e.id) && !/weather/.test(e.id)) || EFFORT.indexOf(e.id) > -1;
+    });
+  }
+  function capture(key) {
+    var snap = { st: {}, dom: {}, manual: window.__fuelPlan ? window.__fuelPlan.tabs[T[key].idx].manual : false };
+    KEYS[key].forEach(function (k) { snap.st[k] = clone(state[k]); });
+    controls(key).forEach(function (e) { snap.dom[e.id] = e.type === 'checkbox' ? e.checked : e.value; });
+    return snap;
+  }
+  function restore(key, snap) {
+    var t = T[key], plan = window.__fuelPlan;
+    function putState() { KEYS[key].forEach(function (k) { if (snap.st[k] === undefined) delete state[k]; else state[k] = clone(snap.st[k]); }); }
+    putState();
+    controls(key).forEach(function (e) {
+      if (!(e.id in snap.dom)) return;
+      if (e.type === 'checkbox') e.checked = !!snap.dom[e.id]; else e.value = snap.dom[e.id];
+      if (EFFORT.indexOf(e.id) > -1) return;                      // effort is applied below without re-suggesting carbs
+      e.dispatchEvent(new Event(e.tagName === 'SELECT' || e.type === 'checkbox' ? 'change' : 'input', { bubbles: true }));
+    });
+    putState();                                                   // handlers above may have nudged state; the snapshot wins
+    EFFORT.forEach(function (id) { if (snap.dom[id] !== undefined && $(id)) $(id).value = snap.dom[id]; });
+    if (plan) { plan.tabs[t.idx].manual = !!snap.manual; plan.paintSlider($(t.dur), true); plan.paintSlider($(t.carb), false); }
+    t.render();
+    if (plan) plan.refreshAll();
+  }
+
+  function toast(msg, undo) {
+    var el = $('reset-toast');
+    if (!el) { el = document.createElement('div'); el.id = 'reset-toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.innerHTML = '<span></span><button type="button">Undo</button>';
+    el.firstChild.textContent = msg;
+    el.querySelector('button').addEventListener('click', function () { undo(); el.classList.remove('show'); });
+    requestAnimationFrame(function () { el.classList.add('show'); });
+    clearTimeout(timer); timer = setTimeout(function () { el.classList.remove('show'); }, 8000);
+  }
+
+  function doReset(key) {
+    if (!initial[key]) return;
+    var before = capture(key);
+    restore(key, initial[key]);
+    toast(T[key].name + ' reset', function () { restore(key, before); });
+  }
+
+  function addButton(key) {
+    var dur = $(T[key].dur), card = dur && dur.closest('.surface-card');
+    if (!card || card.querySelector('.reset-row')) return;
+    var row = document.createElement('div'); row.className = 'reset-row no-print';
+    row.innerHTML = '<button type="button" class="reset-btn" aria-label="Reset this plan to the defaults"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset plan</button>';
+    row.querySelector('button').addEventListener('click', function () { doReset(key); });
+    card.appendChild(row);
+  }
+
+  function init() {
+    // Take the starting point once everything else has finished setting itself up
+    setTimeout(function () {
+      ['gel', 'liq'].forEach(function (k) { initial[k] = capture(k); addButton(k); });
+    }, 400);
+  }
+  if (document.readyState === 'complete') init(); else window.addEventListener('load', init);
 })();
 </script>
 </body>
