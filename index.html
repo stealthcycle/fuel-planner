@@ -4125,7 +4125,7 @@ img,video{max-width:100%;height:auto}
         var DB = [{ label: 'Malto / Fructose<small>Carb powders</small>', v: 'malto' }, { label: 'Sugar water<small>Table sugar + lemon</small>', v: 'sugar' }];
         var db = chips('Drink base', DB, function (o) { return state.liqFormulationMode === o.v; },
           function (o) { var btn = document.getElementById(o.v === 'sugar' ? 'btn-liq-mode-sugar' : 'btn-liq-mode-malto'); if (btn) btn.click(); });
-        ec.after(db); refreshers.push(db.refresh);
+        refreshers.push(db.refresh);
       }
       var line = document.createElement('div'); line.className = 'basic-only basic-line';
       line.innerHTML = '<span>Carbs per hour</span><b class="bl-val"></b><button type="button" class="bl-btn">Change</button>';
@@ -4142,6 +4142,7 @@ img,video{max-width:100%;height:auto}
       wp.innerHTML = '<span>Hot or cold day?</span><button type="button" class="bl-btn">Get fluid &amp; sodium advice</button>';
       wp.querySelector('button').addEventListener('click', function () { var open = mix.classList.toggle('bw-open'); this.textContent = open ? 'Hide advice' : 'Get fluid & sodium advice'; });
       mw.prepend(wp);
+      if (db) mw.prepend(db);          // Drinks: Drink base sits at the top of the middle card, with the weather prompt below it
 
       // Recipe: a short list in Basic, the full table in Advanced
       var rec = t.recipe();
