@@ -402,7 +402,7 @@
     .wx-details .grid > .surface-subtle { margin: 0; }
     .wx-details h2 { font-size: 0.9rem !important; }
     .wx-details label, .wx-details .compact-field-label { font-size: 0.72rem; }
-    .wx-two { grid-template-columns: 1fr 1fr !important; align-items: stretch; }
+    .wx-two { grid-template-columns: 1fr !important; align-items: stretch; }
     .wx-two > .surface-subtle { margin: 0; min-width: 0; }
 
     /* Status messages float over the page, so showing or hiding them never moves the layout */
@@ -657,6 +657,21 @@
     header.banner, html.m header.banner { align-items: center !important; }
     /* Slightly larger text on PC and tablet: everything is sized in rem, so the whole page scales together and alignment is unchanged */
     @media (min-width: 701px) { html:not(.m) { font-size: 17.5px; } }
+    /* Drink-base toggle: let long labels wrap instead of spilling out of the card */
+    #btn-liq-mode-malto, #btn-liq-mode-sugar { white-space: normal !important; min-width: 0; line-height: 1.2; padding-left: 0.4rem !important; padding-right: 0.4rem !important; overflow-wrap: anywhere; display: flex; align-items: center; justify-content: center; min-height: 2.4rem; }
+    #btn-liq-mode-malto, #btn-liq-mode-sugar { font-size: clamp(0.72rem, 0.6rem + 0.5vw, 0.85rem) !important; }
+    #liq-card3-mode-badge { max-width: 40%; white-space: normal !important; text-align: center; line-height: 1.15; }
+    /* Sodium card: one full-width card with quick picks */
+    .wx-two > .surface-subtle { padding: 0.75rem 0.9rem; gap: 0.55rem; }
+    .na-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    .na-row input[type="number"] { width: 6.5rem !important; flex: none; }
+    .na-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .na-chip { min-height: 2rem; padding: 0.2rem 0.8rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font-size: 0.8rem; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
+    .na-chip:hover { border-color: #2F5BEA; }
+    .na-chip[aria-pressed="true"] { background: #2F5BEA; border-color: #2F5BEA; color: #fff; }
+    .na-unit { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+    html.m .na-chip { min-height: 2.4rem; }
+    .na-row.is-off .na-chips, .na-row.is-off input { opacity: 0.55; }
   </style>
 </head>
 <body class="h-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased">
@@ -905,7 +920,7 @@
             </div>
           </div>
 
-          <!-- Gel Card 2: Ratio, Salts & BCAAs -->
+          <!-- Gel Card 2: Ratio & Salts -->
           <div class="surface-card rounded-2xl p-5 border shadow-sm h-full flex flex-col justify-between space-y-3 print-card">
             <div class="space-y-3">
               <div class="flex items-start justify-between gap-2">
@@ -916,8 +931,8 @@
                     </svg>
                   </div>
                   <div class="min-w-0">
-                    <h2 class="text-base font-bold leading-tight">Ratio, Salts &amp; BCAAs</h2>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">Dual-carb ratio, electrolytes &amp; amino acids</p>
+                    <h2 class="text-base font-bold leading-tight">Ratio &amp; Salts</h2>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">Dual-carb ratio &amp; electrolytes</p>
                   </div>
                 </div>
                 <span class="text-[11px] font-medium px-2 py-0.5 rounded-md surface-subtle border text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0 self-center">
@@ -1021,16 +1036,6 @@
                 </p>
               </div>
 
-              <div class="p-2.5 rounded-xl surface-subtle border space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Optional BCAAs</span>
-                  <label class="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer select-none shrink-0 whitespace-nowrap">
-                    <input id="gel-toggle-bcaa" type="checkbox" class="w-3.5 h-3.5 accent-indigo-600 rounded cursor-pointer" />
-                    <span>Include</span>
-                  </label>
-                </div>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">Scales with batch size</p>
-              </div>
             </div>
 
             <div id="gel-ratio-summary" class="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
@@ -1177,7 +1182,7 @@
               Malto : Fructose ratio: <strong id="gel-summary-ratio-inline" class="text-indigo-600 dark:text-indigo-400 font-extrabold">1.00 : 0.80</strong>
             </span>
             <span id="gel-summary-totals-inline" class="text-slate-600 dark:text-slate-300 font-semibold">
-              0 mg Na · 0.00 g BCAAs · Scale Factor: 2.998
+              0 mg Na · Scale Factor: 2.998
             </span>
           </div>
         </div>
@@ -1424,7 +1429,7 @@
                   </div>
                   <div class="min-w-0">
                     <h2 class="text-base font-bold leading-tight">Mix &amp; Formulation</h2>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">Drink base, lemon, salts &amp; BCAAs</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">Drink base, lemon &amp; salts</p>
                   </div>
                 </div>
                 <span id="liq-card3-mode-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-md surface-subtle border text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0 self-center">
@@ -1546,18 +1551,6 @@
 
               </div>
 
-              <div class="p-2.5 rounded-xl surface-subtle border flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="text-xs font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">Optional BCAAs</div>
-                  <p id="liq-hint-bcaa" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate">
-                    Off by default for drink mixes
-                  </p>
-                </div>
-                <label class="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer select-none shrink-0 whitespace-nowrap">
-                  <input id="liq-toggle-bcaa" type="checkbox" class="w-3.5 h-3.5 accent-indigo-600 rounded cursor-pointer" />
-                  <span>Use</span>
-                </label>
-              </div>
             </div>
 
             <div id="liq-card3-split" class="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
@@ -1665,7 +1658,6 @@
     const BASE_FRUCTOSE_G = 53.30;
     const BASE_PECTIN_G = 4.00;
     const BASE_WATER_G = 80.00;
-    const BASE_BCAA_G = 4.80;
 
     const todayStr = new Date().toISOString().split('T')[0];
 
@@ -1679,8 +1671,6 @@
       sodiumMgHr: 400,
       sodiumEnabled: false,
       consistency: 1.0,
-      bcaaEnabled: false,
-      bcaaMode: 'proportional',
       flasks: [
         { id: 1, cap: 150, active: true },
         { id: 2, cap: 150, active: true },
@@ -1710,7 +1700,6 @@
       liqLemonRateMl750: 20,
       liqSodiumMgHr: 500,
       liqSodiumEnabled: false,
-      liqBcaaEnabled: false,
       liqBottles: [
         { id: 1, cap: 750, active: true },
         { id: 2, cap: 750, active: true },
@@ -2105,15 +2094,7 @@
       }
 
 
-      // BCAAs
-      let bcaaG = 0;
-      if (state.bcaaEnabled) {
-        if (state.bcaaMode === 'proportional') bcaaG = BASE_BCAA_G * scaleFactor;
-        else if (state.bcaaMode === 'hourly') bcaaG = 5.0 * hours;
-        else bcaaG = 15.0;
-      }
-
-      const totalMassG = maltoG + fructoseG + pectinG + waterG + sodiumCitrateG + bcaaG;
+      const totalMassG = maltoG + fructoseG + pectinG + waterG + sodiumCitrateG;
       
       // Gel volume estimation (~210.92g mass = ~150ml volume at 1.00x consistency)
       const estimatedGelVolumeMl = Math.round((totalMassG / 210.92) * 150);
@@ -2133,7 +2114,6 @@
         waterG,
         sodiumCitrateG,
         sodiumMgTotal,
-        bcaaG,
         totalMassG,
         estimatedGelVolumeMl,
         totalFlaskCap,
@@ -2272,7 +2252,7 @@
       document.getElementById('gel-scaled-subtitle').textContent = `Scale factor ${calc.scaleFactor.toFixed(3)}× for ${calc.estimatedGelVolumeMl} ml gel and ${calc.actualCarbsG.toFixed(2)} g carbs.`;
       document.getElementById('gel-scale-pill').textContent = `Scale ${calc.scaleFactor.toFixed(3)}×`;
       document.getElementById('gel-summary-ratio-inline').textContent = `${state.maltoRatio.toFixed(2)} : ${state.fructoseRatio.toFixed(2)}`;
-      document.getElementById('gel-summary-totals-inline').textContent = `${state.sodiumEnabled ? state.sodiumMgHr : 0} mg Na · ${calc.bcaaG.toFixed(2)} g BCAAs · Scale Factor: ${calc.scaleFactor.toFixed(3)}`;
+      document.getElementById('gel-summary-totals-inline').textContent = `${state.sodiumEnabled ? state.sodiumMgHr : 0} mg Na · Scale Factor: ${calc.scaleFactor.toFixed(3)}`;
 
       // Render Recipe Table
       const tbody = document.getElementById('gel-recipe-tbody');
@@ -2301,12 +2281,6 @@
             <td class="py-2.5 px-4 text-slate-500">Optional</td>
             <td class="py-2.5 px-4 font-bold text-slate-900 dark:text-white">${calc.sodiumCitrateG.toFixed(2)} g</td>
             <td class="py-2.5 pl-4 text-right text-slate-400">~23% Na by mass</td>
-          </tr>
-          <tr class="${state.bcaaEnabled ? '' : 'opacity-40'}">
-            <td class="py-2.5 pr-4 font-bold">BCAAs</td>
-            <td class="py-2.5 px-4 text-slate-500">${BASE_BCAA_G.toFixed(2)} g</td>
-            <td class="py-2.5 px-4 font-bold text-slate-900 dark:text-white">${calc.bcaaG.toFixed(2)} g</td>
-            <td class="py-2.5 pl-4 text-right text-slate-400">Amino acids</td>
           </tr>
           <tr>
             <td class="py-2.5 pr-4 font-bold">Water (top-up)</td>
@@ -3132,9 +3106,11 @@
         renderLiquidTab();
       });
 
-      // Gel BCAA controls
-      const gelBcaaToggle = document.getElementById('gel-toggle-bcaa');
-      if (gelBcaaToggle) gelBcaaToggle.addEventListener('change', (e) => { state.bcaaEnabled = e.target.checked; renderGelTab(); });
+      // Gel sodium controls
+      const gelNaToggle = document.getElementById('gel-toggle-sodium');
+      if (gelNaToggle) gelNaToggle.addEventListener('change', (e) => { state.sodiumEnabled = e.target.checked; renderGelTab(); });
+      const gelNaInput = document.getElementById('gel-input-sodium');
+      if (gelNaInput) gelNaInput.addEventListener('input', (e) => { state.sodiumMgHr = Math.max(0, parseInt(e.target.value, 10) || 0); renderGelTab(); });
 
       // Gel ratio inputs (fed by the ratio buttons)
       const gelMaltoInput = document.getElementById('gel-input-malto');
@@ -3589,8 +3565,8 @@
       var recText = weather.querySelector('[id*="recommendation-text"], [data-weather-recommendation]'), recBox = recText && (recText.closest('.surface-subtle') || recText.parentElement);
       if (recBox) src.appendChild(recBox);
 
-      var field = $(cfg.sodiumId), sgrid = field && field.closest('.grid'), bcaa = $(cfg.bcaaId), bcaaBlock = bcaa && bcaa.closest('.surface-subtle');
-      if (sgrid) { if (bcaaBlock && bcaaBlock.parentElement !== sgrid) sgrid.appendChild(bcaaBlock); sgrid.classList.add('wx-two'); sgrid.before(root); } else { mixCard.appendChild(root); }
+      var field = $(cfg.sodiumId), sgrid = field && field.closest('.grid');
+      if (sgrid) { sgrid.classList.add('wx-two'); sgrid.before(root); } else { mixCard.appendChild(root); }
       root.after(src);
       recipe.after(notes); notes.classList.add('wx-notes');
       weather.remove();
@@ -3608,8 +3584,8 @@
       insts.push(inst); inst.render();
     }
 
-    build({ weather: 'section[aria-label^="Road Weather"]', recipe: function () { return document.querySelector('section[aria-label="Gel Batch Recipe"]'); }, ratioId: 'gel-input-malto', sodiumId: 'gel-input-sodium', bcaaId: 'gel-toggle-bcaa', effortId: 'weather-select-effort' });
-    build({ weather: '#liquid-tab-panel > div[aria-label*="Weather"]', recipe: function () { var t = $('liq-recipe-tbody'); return t && t.closest('.print-card'); }, ratioId: 'liq-input-malto', sodiumId: 'liq-input-sodium-hr', bcaaId: 'liq-toggle-bcaa', effortId: 'liq-weather-select-effort' });
+    build({ weather: 'section[aria-label^="Road Weather"]', recipe: function () { return document.querySelector('section[aria-label="Gel Batch Recipe"]'); }, ratioId: 'gel-input-malto', sodiumId: 'gel-input-sodium', effortId: 'weather-select-effort' });
+    build({ weather: '#liquid-tab-panel > div[aria-label*="Weather"]', recipe: function () { var t = $('liq-recipe-tbody'); return t && t.closest('.print-card'); }, ratioId: 'liq-input-malto', sodiumId: 'liq-input-sodium-hr', effortId: 'liq-weather-select-effort' });
 
     function renderAll() { insts.forEach(function (i) { i.render(); }); }
     document.addEventListener('fuel:weather', function (e) { last = e.detail; renderAll(); });
@@ -3674,13 +3650,13 @@
           </ol>
         <h4 class="howto-h">How it works</h4>
         <div class="howto-notes">
-          <p><strong>Basic and Advanced:</strong> Basic asks for ride length, how hard the ride is, carbs per hour and your flasks or bottles, then shows a short recipe. Advanced adds the ratio, thickness, sodium, BCAAs, weather advice, flask and bottle sizes and the full recipe table. Your recipe stays the same when you switch.</p>
+          <p><strong>Basic and Advanced:</strong> Basic asks for ride length, how hard the ride is, carbs per hour and your flasks or bottles, then shows a short recipe. Advanced adds the ratio, thickness, sodium, weather advice, flask and bottle sizes and the full recipe table. Your recipe stays the same when you switch.</p>
           <p><strong>How amounts are calculated:</strong> Recipes scale from a base batch of 120 g carbohydrate powders (66.7 g maltodextrin and 53.3 g fructose) plus 4 g pectin and 80 g water, which makes about 150 ml of gel. Your Total Carbs sets the scale, and every ingredient follows it.</p>
           <p><strong>Suggested Carbs / Hour:</strong> The app suggests a rate from your Ride Duration and effort zone, from about 30 g/h on short rides up to 90 g/h on long ones. Zone 3 adds 15 g/h and Zone 4+ adds 30 g/h. It is a starting point, so use the buttons or slider to set your own. Rates above 60 g/h work best with a mix of maltodextrin and fructose, and only if your stomach is used to it.</p>
           <p><strong>Ratios:</strong> Maltodextrin : fructose of 1 : 0.8 is the default. 1 : 1 is an even split and 2 : 1 is glucose-heavy. Sugar Water + Lemon uses ordinary table sugar, which is already half glucose and half fructose, so it needs no ratio. Lemon juice scales with the total drink volume and the amount of sugar.</p>
           <p><strong>Gel thickness:</strong> Thin uses more water, so the batch makes more volume. Thick uses less water and a little more pectin, so it makes less.</p>
           <p><strong>Weather &amp; Hydration:</strong> The app uses your location and ride date to fetch a forecast. If location is blocked, search for a town or city instead. The app remembers the place you pick on that device. Conditions are Cool (under 15°C), Mild (15-25°C) and Hot (over 25°C). Fluid is estimated at 500, 650 or 850 ml/hr for those conditions, plus up to 100 ml/hr for harder zones. Sodium starts at 350 mg/hr in Zone 2, 500 in Zone 3 and 700 in Zone 4+, then adds 150 above 25°C or takes off 100 below 15°C. Apply Sodium changes the sodium target only.</p>
-          <p><strong>Sodium and BCAAs:</strong> Sodium is added as sodium citrate, which is about 23% sodium by weight, so 1,000 mg of sodium is roughly 4.3 g of sodium citrate. BCAAs on the Gels tab scale with the batch size.</p>
+          <p><strong>Sodium:</strong> Sodium is added as sodium citrate, which is about 23% sodium by weight, so 1,000 mg of sodium is roughly 4.3 g of sodium citrate.</p>
           <p><strong>Time and containers:</strong> Pick a ride preset, use the slider (15 minute steps), or type a time such as <code>3:30</code> or <code>3.5</code> hours. Quick size buttons set every flask or bottle, and each has its own slider for fine tuning. On the Drinks tab, Fluid Required is your ride time multiplied by the fluid per hour from the Weather &amp; Hydration card (mild weather is assumed until you check the forecast). Your carbs are mixed into that fluid, so a high Carbs / Hour gives a thicker drink, and the app flags anything above about 10%. If you need more drink than your bottles hold, the app tells you when they run dry, how many refills to plan and how much carb to pack for them, and adds a Refills column to the recipe. The app warns you if the batch will not fit; a tiny overage of about 2% (at least 5 ml) still counts as fitting.</p>
           <p><strong>Estimates only:</strong> These figures follow general sports nutrition ranges and are not medical advice. Try new fuel in training before race day and adjust to how you feel.</p>
         </div>
@@ -3806,5 +3782,38 @@
     hideZeroRows(); refresh();
   })();
   </script>
+<script>
+(function () {
+  var PICKS = [300, 500, 700, 1000];
+  function setup(inputId, toggleId) {
+    var input = document.getElementById(inputId), toggle = document.getElementById(toggleId);
+    if (!input || !toggle || input.dataset.naBound) return;
+    input.dataset.naBound = '1';
+    var row = document.createElement('div'); row.className = 'na-row';
+    var chips = document.createElement('div'); chips.className = 'na-chips'; chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Sodium quick picks');
+    var btns = PICKS.map(function (v) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'na-chip'; b.textContent = v; b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () {
+        input.value = String(v); input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (!toggle.checked) { toggle.checked = true; toggle.dispatchEvent(new Event('change', { bubbles: true })); }
+        sync();
+      });
+      chips.appendChild(b); return b;
+    });
+    var unit = document.createElement('span'); unit.className = 'na-unit'; unit.textContent = 'mg per hour';
+    input.before(row); row.appendChild(input); row.appendChild(unit); row.appendChild(chips);
+    function sync() {
+      var v = parseInt(input.value, 10) || 0;
+      btns.forEach(function (b) { b.setAttribute('aria-pressed', toggle.checked && String(v) === b.textContent ? 'true' : 'false'); });
+      row.classList.toggle('is-off', !toggle.checked);
+    }
+    input.addEventListener('input', sync); toggle.addEventListener('change', sync);
+    setInterval(sync, 400);   // the forecast "apply" buttons set these values directly
+    sync();
+  }
+  function init() { setup('gel-input-sodium', 'gel-toggle-sodium'); setup('liq-input-sodium-hr', 'liq-toggle-sodium'); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 </body>
 </html>
