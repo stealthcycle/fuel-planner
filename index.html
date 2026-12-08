@@ -650,7 +650,8 @@
     .wx-two > .surface-subtle { padding: 0.75rem 0.9rem; gap: 0.55rem; }
     .na-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
     .na-row input[type="number"] { width: 6.5rem !important; flex: none; }
-    .na-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .na-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; flex: 1 1 100%; }
+    .na-chip { padding-left: 0.3rem; padding-right: 0.3rem; }
     .na-chip { min-height: 2rem; padding: 0.2rem 0.8rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font-size: 0.8rem; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
     .na-chip:hover { border-color: #2F5BEA; }
     .na-chip[aria-pressed="true"] { background: #2F5BEA; border-color: #2F5BEA; color: #fff; }
@@ -706,6 +707,14 @@
       html:not([data-mode="basic"]) :is(#pouch-sizes-container, #liq-bottles-container) input[type="range"]::-webkit-slider-thumb { height: 1.7rem; width: 1.7rem; margin-top: -0.55rem; }
       html:not([data-mode="basic"]) :is(#pouch-sizes-container, #liq-bottles-container) input[type="range"]::-moz-range-thumb { height: 1.7rem; width: 1.7rem; }
     }
+    /* Overlap fixes for narrow cards (iPad landscape, small phones) */
+    label:has(> .readout) { display: flex !important; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.1rem 0.6rem; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; max-width: 100%; }
+    .readout { color: #2F5BEA; white-space: nowrap; }
+    .dark .readout { color: #8CAAFB; }
+    div:has(> span > #liq-stat-fluid-hr) { flex-wrap: wrap; row-gap: 0.25rem; }
+    div:has(> #liq-card3-mode-badge) { flex-wrap: wrap; row-gap: 0.4rem; }
+    div:has(> #liq-card3-mode-badge) > :first-child { flex: 1 1 13rem; min-width: 0; }
+    html.m [data-kpi] .text-2xl, html.m #gel-kpi-volume, html.m #gel-kpi-carbs, html.m #gel-kpi-duration, html.m #gel-kpi-carbs-hr { font-size: clamp(1.3rem, 8vw, 2rem) !important; }
   </style>
   <style id="tw-static">
 /* ===== Static styles that replace the Tailwind CDN: reset + only the utility classes this page uses ===== */
@@ -4091,7 +4100,7 @@ img,video{max-width:100%;height:auto}
       [[dur, function (v) { return v + ' h'; }], [carb, function (v) { return (parseFloat(v) || 0) + ' g/h'; }]].forEach(function (a) {
         var lab = a[0].closest('.stepper-wrap').parentElement.querySelector('label'); if (!lab) return;
         var s = document.createElement('span'); s.className = 'readout'; lab.appendChild(s);
-        refreshers.push(function () { var v = ' \u00b7 ' + a[1](a[0].value); if (s.textContent !== v) s.textContent = v; });
+        refreshers.push(function () { var v = a[1](a[0].value); if (s.textContent !== v) s.textContent = v; });
       });
 
       // Ride card
