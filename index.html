@@ -4136,13 +4136,23 @@ img,video{max-width:100%;height:auto}
       // Mix card: only the optional weather advice stays in Basic
       var mix = mal.closest('.surface-card'); mix.classList.add('mixcard');
       var mw = mix.firstElementChild;
-      [].forEach.call(mw.children, function (c) { if (!c.classList.contains('wxh') && !c.classList.contains('wx-hide')) c.classList.add('adv-only'); });
+      var head = mw.firstElementChild;                      // the card's icon + title header
+      [].forEach.call(mw.children, function (c) { if (c !== head && !c.classList.contains('wxh') && !c.classList.contains('wx-hide')) c.classList.add('adv-only'); });
+      // Basic keeps the header (icon + title) with Basic wording; the Advanced wording and tag stay for Advanced
+      var isLiq = t.dur === 'liq-input-duration', hText = head.querySelector('.min-w-0');
+      var h2 = hText.querySelector('h2'), hp = hText.querySelector('p');
+      h2.classList.add('adv-only'); hp.classList.add('adv-only');
+      var h2b = document.createElement('h2'); h2b.className = h2.className.replace('adv-only', '').trim() + ' basic-only'; h2b.textContent = isLiq ? 'Drink Mix' : 'Gel Mix';
+      var hpb = document.createElement('p'); hpb.className = hp.className.replace('adv-only', '').trim() + ' basic-only'; hpb.textContent = isLiq ? 'Drink base & weather advice' : 'Hot or cold day advice';
+      h2.before(h2b); hp.before(hpb);
+      if (head.children.length > 1) head.lastElementChild.classList.add('adv-only');
       [].slice.call(mix.children, 1).forEach(function (c) { c.classList.add('adv-only'); });
       var wp = document.createElement('div'); wp.className = 'basic-only basic-line';
       wp.innerHTML = '<span>Hot or cold day?</span><button type="button" class="bl-btn">Get fluid &amp; sodium advice</button>';
       wp.querySelector('button').addEventListener('click', function () { var open = mix.classList.toggle('bw-open'); this.textContent = open ? 'Hide advice' : 'Get fluid & sodium advice'; });
       mw.prepend(wp);
-      if (db) mw.prepend(db);          // Drinks: Drink base sits at the top of the middle card, with the weather prompt below it
+      if (db) mw.prepend(db);
+      mw.prepend(head);          // Drinks: Drink base sits at the top of the middle card, with the weather prompt below it
 
       // Recipe: a short list in Basic, the full table in Advanced
       var rec = t.recipe();
