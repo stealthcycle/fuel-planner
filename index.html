@@ -470,6 +470,7 @@
     .wxm-sec p, .wxm-list li { font-size: 0.92rem; margin: 0.15rem 0; }
     .wxm-list { list-style: none; padding: 0; margin: 0; }
     .wxm-bullets li { position: relative; padding-left: 1rem; } .wxm-bullets li::before { content: "\2022"; position: absolute; left: 0.2rem; }
+    @media (min-width: 701px) { #howto-modal .wxm-panel { width: min(92vw, 44rem); padding: 1.4rem 1.8rem 1.6rem; } #howto-modal .howto-copy { font-size: 1rem; } #howto-modal .wxm-head h3 { font-size: 1.25rem; } }
     @media print { .wxm { display: none !important; } }
 
     /* ===== Mobile layout: applies only when <html class="m"> (set by the script in <head>) ===== */
@@ -652,6 +653,10 @@
     header.banner .banner-actions button:hover { background: #fff !important; }
     header.banner .banner-actions button:focus-visible { outline-color: var(--banner-ink); }
     header.banner .banner-actions svg { color: var(--banner-ink); stroke: currentColor; }
+    header.banner .banner-actions, html.m header.banner .banner-actions { align-self: center !important; margin-top: 0 !important; margin-bottom: 0 !important; }
+    header.banner, html.m header.banner { align-items: center !important; }
+    /* Slightly larger text on PC and tablet: everything is sized in rem, so the whole page scales together and alignment is unchanged */
+    @media (min-width: 701px) { html:not(.m) { font-size: 17.5px; } }
   </style>
 </head>
 <body class="h-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased">
