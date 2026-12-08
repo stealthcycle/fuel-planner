@@ -651,7 +651,7 @@
     .na-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
     .na-row input[type="number"] { width: 6.5rem !important; flex: none; }
     .na-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; flex: 1 1 100%; }
-    .na-chip { padding-left: 0.3rem; padding-right: 0.3rem; }
+    .na-chips .na-chip { padding-left: 0.1rem; padding-right: 0.1rem; font-size: 0.76rem; }
     .na-chip { min-height: 2rem; padding: 0.2rem 0.8rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font-size: 0.8rem; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
     .na-chip:hover { border-color: #2F5BEA; }
     .na-chip[aria-pressed="true"] { background: #2F5BEA; border-color: #2F5BEA; color: #fff; }
@@ -715,6 +715,15 @@
     div:has(> #liq-card3-mode-badge) { flex-wrap: wrap; row-gap: 0.4rem; }
     div:has(> #liq-card3-mode-badge) > :first-child { flex: 1 1 13rem; min-width: 0; }
     html.m [data-kpi] .text-2xl, html.m #gel-kpi-volume, html.m #gel-kpi-carbs, html.m #gel-kpi-duration, html.m #gel-kpi-carbs-hr { font-size: clamp(1.3rem, 8vw, 2rem) !important; }
+    /* iPad / narrow-card tidy-ups */
+    #liq-card3-mode-badge { display: none !important; }
+    .wxh-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: center; }
+    .wxh-metrics > * { min-width: 0; }
+    .wxh-mlabel { justify-content: center; }
+    .wxh-apply { justify-content: center; }
+    .na-row { justify-content: center; }
+    .na-chips { width: 100%; }
+    .wx-two > .surface-subtle > div:first-child { }
   </style>
   <style id="tw-static">
 /* ===== Static styles that replace the Tailwind CDN: reset + only the utility classes this page uses ===== */
@@ -3737,7 +3746,7 @@ img,video{max-width:100%;height:auto}
     window.__fuelPlan = { tabs: tabs, paintSlider: paintSlider, refreshAll: refreshAll };
 
     // Ratio buttons
-    var RATIOS = [{ label: '1 : 0.8<small>Gel default</small>', m: 1, f: 0.8 }, { label: '1 : 1<small>Even split</small>', m: 1, f: 1 }, { label: '2 : 1<small>Glucose heavy</small>', m: 2, f: 1 }];
+    var RATIOS = [{ label: '1 : 0.8<small>Default</small>', m: 1, f: 0.8 }, { label: '1 : 1<small>Even split</small>', m: 1, f: 1 }, { label: '2 : 1<small>Glucose heavy</small>', m: 2, f: 1 }];
     [['gel-input-malto', 'gel-input-fructose'], ['liq-input-malto', 'liq-input-fructose']].forEach(function (ids) {
       var m = $(ids[0]), f = $(ids[1]); if (!m || !f) return;
       var grid = m.closest('.grid'); grid.style.display = 'none';
@@ -3892,8 +3901,8 @@ img,video{max-width:100%;height:auto}
           '<div class="wxh-loc">' + ICON.pin + '<span class="wxh-locname">Location not set</span><button type="button" class="wxh-link wxh-change no-print">Change</button></div>' +
           '<div class="wxh-find no-print" hidden><div class="wxh-findrow"><input type="text" class="wxh-q" placeholder="Town or city" aria-label="Search for a town or city" autocomplete="off"><button type="button" class="wxh-btn wxh-go">Search</button></div><div class="wxh-results"></div><div class="wxh-findmsg" aria-live="polite"></div><button type="button" class="wxh-link wxh-mine">Use my location</button></div>' +
           '<div class="wxh-empty"><p>Check the forecast to get fluid and sodium targets for your ride.</p><button type="button" class="wxh-btn wxh-check">Check Forecast</button><button type="button" class="wxh-link wxh-alt no-print">Search for a place</button></div>' +
-          '<div class="wxh-metrics"><div class="wxh-metric"><div class="wxh-mlabel">' + ICON.drop + '<span>Fluid Recommendation</span></div><div class="wxh-mval"><b class="wxh-fluid">-</b> ml/hr</div></div>' +
-          '<div class="wxh-metric"><div class="wxh-mlabel">' + ICON.salt + '<span>Sodium Recommendation</span></div><div class="wxh-mval"><b class="wxh-sodium">-</b> mg/hr</div></div></div>' +
+          '<div class="wxh-metrics"><div class="wxh-metric"><div class="wxh-mlabel">' + ICON.drop + '<span>Fluid</span></div><div class="wxh-mval"><b class="wxh-fluid">-</b> ml/hr</div></div>' +
+          '<div class="wxh-metric"><div class="wxh-mlabel">' + ICON.salt + '<span>Sodium</span></div><div class="wxh-mval"><b class="wxh-sodium">-</b> mg/hr</div></div></div>' +
           '<div class="wxh-apply no-print"><span class="wxh-slot"></span><span class="wxh-hint">Updates sodium target only.</span></div>' +
           '<div class="wxh-foot"><span class="wxh-summary"></span><button type="button" class="wxh-why no-print">' + ICON.info + '<span>Why this recommendation?</span></button></div>' +
         '</div>';
@@ -4031,6 +4040,7 @@ img,video{max-width:100%;height:auto}
           <p><strong>Suggested Carbs / Hour:</strong> The app suggests a rate from your Ride Duration and effort zone, from about 30 g/h on short rides up to 90 g/h on long ones. Zone 3 adds 15 g/h and Zone 4+ adds 30 g/h. It is a starting point, so use the buttons or slider to set your own. Rates above 60 g/h work best with a mix of maltodextrin and fructose, and only if your stomach is used to it.</p>
           <p><strong>Ratios:</strong> Maltodextrin : fructose of 1 : 0.8 is the default. 1 : 1 is an even split and 2 : 1 is glucose-heavy. Sugar Water + Lemon uses ordinary table sugar, which is already half glucose and half fructose, so it needs no ratio. Lemon juice scales with the total drink volume and the amount of sugar.</p>
           <p><strong>Gel thickness:</strong> Thin uses more water, so the batch makes more volume. Thick uses less water and a little more pectin, so it makes less.</p>
+          <p><strong>Teeth and sugar:</strong> Gels, sugar drinks and especially Sugar Water + Lemon bathe your teeth in sugar and acid for hours. That raises the risk of tooth decay and enamel wear. Sip plain water between mouthfuls, rinse your mouth with water after the ride, and wait about 30 minutes before brushing. Ask your dentist if you ride long distances often.</p>
           <p><strong>Weather &amp; Hydration:</strong> The app uses your location and ride date to fetch a forecast. If location is blocked, search for a town or city instead. The app remembers the place you pick on that device. Conditions are Cool (under 15°C), Mild (15-25°C) and Hot (over 25°C). Fluid is estimated at 500, 650 or 850 ml/hr for those conditions, plus up to 100 ml/hr for harder zones. Sodium starts at 350 mg/hr in Zone 2, 500 in Zone 3 and 700 in Zone 4+, then adds 150 above 25°C or takes off 100 below 15°C. Apply Sodium changes the sodium target only.</p>
           <p><strong>Sodium:</strong> Sodium is added as sodium citrate, which is about 23% sodium by weight, so 1,000 mg of sodium is roughly 4.3 g of sodium citrate.</p>
           <p><strong>Time and containers:</strong> Pick a ride preset, use the slider (15 minute steps), or type a time such as <code>3:30</code> or <code>3.5</code> hours. Quick size buttons set every flask or bottle, and each has its own slider for fine tuning. On the Drinks tab, Fluid Required is your ride time multiplied by the fluid per hour from the Weather &amp; Hydration card (mild weather is assumed until you check the forecast). Your carbs are mixed into that fluid, so a high Carbs / Hour gives a thicker drink, and the app flags anything above about 10%. If you need more drink than your bottles hold, the app tells you when they run dry, how many refills to plan and how much carb to pack for them, and adds a Refills column to the recipe. The app warns you if the batch will not fit; a tiny overage of about 2% (at least 5 ml) still counts as fitting.</p>
@@ -4049,6 +4059,7 @@ img,video{max-width:100%;height:auto}
     var clean = function (t) { return String(t).replace(/\s+/g, ' ').trim(); };
     var refreshers = [];
     function refresh() { refreshers.forEach(function (f) { f(); }); }
+    window.__fuelBasicRefresh = refresh;
 
     function chips(title, opts, isOn, pick) {
       var box = document.createElement('div'); box.className = 'basic-only';
@@ -4110,6 +4121,12 @@ img,video{max-width:100%;height:auto}
       var ec = chips('How hard is the ride?', [{ label: 'Steady<small>Zone 2</small>', v: 'easy', level: 1 }, { label: 'Tempo<small>Zone 3</small>', v: 'moderate', level: 2 }, { label: 'Hard<small>Zone 4+</small>', v: 'hard', level: 3 }],
         function (o) { return eff.value === o.v; }, function (o) { eff.value = o.v; fire(eff, 'change'); });
       ec.classList.remove('basic-only'); effBlock.before(ec); refreshers.push(ec.refresh);
+      if (t.dur === 'liq-input-duration') {
+        var DB = [{ label: 'Malto / Fructose<small>Carb powders</small>', v: 'malto' }, { label: 'Sugar water<small>Table sugar + lemon</small>', v: 'sugar' }];
+        var db = chips('Drink base', DB, function (o) { return state.liqFormulationMode === o.v; },
+          function (o) { var btn = document.getElementById(o.v === 'sugar' ? 'btn-liq-mode-sugar' : 'btn-liq-mode-malto'); if (btn) btn.click(); });
+        ec.after(db); refreshers.push(db.refresh);
+      }
       var line = document.createElement('div'); line.className = 'basic-only basic-line';
       line.innerHTML = '<span>Carbs per hour</span><b class="bl-val"></b><button type="button" class="bl-btn">Change</button>';
       effBlock.after(line);
@@ -4232,6 +4249,7 @@ img,video{max-width:100%;height:auto}
     if (plan) { plan.tabs[t.idx].manual = !!snap.manual; plan.paintSlider($(t.dur), true); plan.paintSlider($(t.carb), false); }
     t.render();
     if (plan) plan.refreshAll();
+    if (window.__fuelBasicRefresh) window.__fuelBasicRefresh();
   }
 
   function toast(msg, undo) {
