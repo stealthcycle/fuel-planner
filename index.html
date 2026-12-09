@@ -627,6 +627,9 @@
     .br-list li b { font-variant-numeric: tabular-nums; text-align: right; }
     .howto-h { font-size: 0.75rem; font-weight: 800; color: var(--muted); margin: 1.1rem 0 0.2rem; }
     .howto-notes p { margin: 0.5rem 0; font-size: 0.88rem; color: var(--ink); }
+    .howto-disclaimers { border-top: 1px solid var(--line); padding-top: 0.3rem; }
+    .howto-disclaimers p { color: var(--muted); font-size: 0.82rem; }
+    .howto-disclaimers strong { color: var(--ink); }
 
     /* Light header so the navy logo reads clearly */
     :root { --banner: #E3F0FA; --banner-ink: #0B2A5B; --banner-line: #BCD6EA; }
@@ -1208,7 +1211,7 @@ img,video{max-width:100%;height:auto}
             <div class="space-y-0.5">
               <div class="font-bold text-slate-800 dark:text-slate-100">Sugar Water + Lemon Tip</div>
               <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
-                Dissolve sucrose in ~150–200 ml warm water first, then top up with cold water and lemon juice to balance sweetness.
+                Stir the pectin into the dry powders first so it does not clump, then whisk into warm water. Dissolve sucrose in ~150–200 ml warm water first, then top up with cold water and lemon juice to balance sweetness.
               </p>
             </div>
           </div>
@@ -2656,13 +2659,13 @@ img,video{max-width:100%;height:auto}
             <td class="py-2.5 pr-4 font-bold">Pectin</td>
             <td class="py-2.5 px-4 text-slate-500">${BASE_PECTIN_G.toFixed(2)} g</td>
             <td class="py-2.5 px-4 font-bold text-slate-900 dark:text-white">${calc.pectinG.toFixed(2)} g</td>
-            <td class="py-2.5 pl-4 text-right text-slate-400">Gelling agent</td>
+            <td class="py-2.5 pl-4 text-right text-slate-400">Gelling agent. Stir into dry powders first</td>
           </tr>
           <tr class="${state.sodiumEnabled ? '' : 'opacity-40'}">
             <td class="py-2.5 pr-4 font-bold">Sodium citrate</td>
             <td class="py-2.5 px-4 text-slate-500">Optional</td>
             <td class="py-2.5 px-4 font-bold text-slate-900 dark:text-white">${calc.sodiumCitrateG.toFixed(2)} g</td>
-            <td class="py-2.5 pl-4 text-right text-slate-400">~23% Na by mass</td>
+            <td class="py-2.5 pl-4 text-right text-slate-400">~23% Na by mass. Or ${(calc.sodiumCitrateG*0.585).toFixed(2)} g table salt</td>
           </tr>
           <tr>
             <td class="py-2.5 pr-4 font-bold">Water (top-up)</td>
@@ -2889,7 +2892,7 @@ img,video{max-width:100%;height:auto}
         if (pct > 12) { tone = 'text-red-700 dark:text-red-300'; verdict = 'too thick. Aim for 6-10%: lower Carbs / Hour, or carry more fluid'; }
         else if (pct > 10) { tone = 'text-amber-700 dark:text-amber-300'; verdict = 'a little thick. Aim for 6-10%'; }
         else if (pct > 0 && pct < 4) { tone = 'text-slate-500 dark:text-slate-400'; verdict = 'very light, mostly hydration'; }
-        const assumed = state.weatherLoaded ? '' : ` Fluid assumes ${fluidHrNeed} ml/hr (mild weather) until you check the forecast.`;
+        const assumed = state.weatherLoaded ? '' : ` No forecast yet, assuming mild weather: fluid ${fluidHrNeed} ml/hr. Check the forecast to update.`;
         sNote.className = 'text-xs font-semibold leading-snug ' + tone;
         sNote.textContent = totalCarbs > 0 && totalVolMl > 0 ? `Mix strength ${pct.toFixed(1)}% (${totalCarbs.toFixed(0)} g in ${totalVolMl} ml): ${verdict}.${assumed}` : '';
       }
@@ -3025,7 +3028,7 @@ img,video{max-width:100%;height:auto}
             </tr>
             <tr class="${state.liqSodiumEnabled ? '' : 'opacity-40'}">
               <td class="py-2.5 pr-4 font-bold">Sodium citrate</td>
-              <td class="py-2.5 px-4 text-slate-500">${state.liqSodiumEnabled ? `${state.liqSodiumMgHr} mg/h Na` : 'Disabled'}</td>
+              <td class="py-2.5 px-4 text-slate-500">${state.liqSodiumEnabled ? `${state.liqSodiumMgHr} mg/h Na <span class="block text-xs text-slate-400">or ${(naG*0.585).toFixed(2)} g table salt</span>` : 'Disabled'}</td>
               ${renderBottleCells(naG, 'g', 2, state.liqSodiumEnabled)}
               <td class="py-2.5 pl-4 text-right font-extrabold whitespace-nowrap">${naG.toFixed(2)} g</td>
             </tr>
@@ -3052,7 +3055,7 @@ img,video{max-width:100%;height:auto}
             </tr>
             <tr class="${state.liqSodiumEnabled ? '' : 'opacity-40'}">
               <td class="py-2.5 pr-4 font-bold">Sodium citrate</td>
-              <td class="py-2.5 px-4 text-slate-500">${state.liqSodiumEnabled ? `${state.liqSodiumMgHr} mg/h Na` : 'Disabled'}</td>
+              <td class="py-2.5 px-4 text-slate-500">${state.liqSodiumEnabled ? `${state.liqSodiumMgHr} mg/h Na <span class="block text-xs text-slate-400">or ${(naG*0.585).toFixed(2)} g table salt</span>` : 'Disabled'}</td>
               ${renderBottleCells(naG, 'g', 2, state.liqSodiumEnabled)}
               <td class="py-2.5 pl-4 text-right font-extrabold whitespace-nowrap">${naG.toFixed(2)} g</td>
             </tr>
@@ -4037,14 +4040,18 @@ img,video{max-width:100%;height:auto}
         <div class="howto-notes">
           <p><strong>Basic and Advanced:</strong> Basic asks for ride length, how hard the ride is, carbs per hour and your flasks or bottles, then shows a short recipe. Advanced adds the ratio, thickness, sodium, weather advice, flask and bottle sizes and the full recipe table. Your recipe stays the same when you switch.</p>
           <p><strong>How amounts are calculated:</strong> Recipes scale from a base batch of 120 g carbohydrate powders (66.7 g maltodextrin and 53.3 g fructose) plus 4 g pectin and 80 g water, which makes about 150 ml of gel. Your Total Carbs sets the scale, and every ingredient follows it.</p>
-          <p><strong>Suggested Carbs / Hour:</strong> The app suggests a rate from your Ride Duration and effort zone, from about 30 g/h on short rides up to 90 g/h on long ones. Zone 3 adds 15 g/h and Zone 4+ adds 30 g/h. It is a starting point, so use the buttons or slider to set your own. Rates above 60 g/h work best with a mix of maltodextrin and fructose, and only if your stomach is used to it.</p>
+          <p><strong>Suggested Carbs / Hour:</strong> The app suggests a rate from your Ride Duration and effort zone, from about 30 g/h on short rides up to 90 g/h on long ones. Zone 3 adds 15 g/h and Zone 4+ adds 30 g/h. It is a starting point, so use the buttons or slider to set your own.</p>
           <p><strong>Ratios:</strong> Maltodextrin : fructose of 1 : 0.8 is the default. 1 : 1 is an even split and 2 : 1 is glucose-heavy. Sugar Water + Lemon uses ordinary table sugar, which is already half glucose and half fructose, so it needs no ratio. Lemon juice scales with the total drink volume and the amount of sugar.</p>
-          <p><strong>Gel thickness:</strong> Thin uses more water, so the batch makes more volume. Thick uses less water and a little more pectin, so it makes less.</p>
-          <p><strong>Teeth and sugar:</strong> Gels, sugar drinks and especially Sugar Water + Lemon bathe your teeth in sugar and acid for hours. That raises the risk of tooth decay and enamel wear. Sip plain water between mouthfuls, rinse your mouth with water after the ride, and wait about 30 minutes before brushing. Ask your dentist if you ride long distances often.</p>
+          <p><strong>Gel thickness:</strong> Thin uses more water, so the batch makes more volume. Thick uses less water and a little more pectin, so it makes less. Pectin clumps if dumped straight into liquid, so stir it into the dry powders first, then whisk into warm water.</p>
           <p><strong>Weather &amp; Hydration:</strong> The app uses your location and ride date to fetch a forecast. If location is blocked, search for a town or city instead. The app remembers the place you pick on that device. Conditions are Cool (under 15°C), Mild (15-25°C) and Hot (over 25°C). Fluid is estimated at 500, 650 or 850 ml/hr for those conditions, plus up to 100 ml/hr for harder zones. Sodium starts at 350 mg/hr in Zone 2, 500 in Zone 3 and 700 in Zone 4+, then adds 150 above 25°C or takes off 100 below 15°C. Apply Sodium changes the sodium target only.</p>
-          <p><strong>Sodium:</strong> Sodium is added as sodium citrate, which is about 23% sodium by weight, so 1,000 mg of sodium is roughly 4.3 g of sodium citrate.</p>
+          <p><strong>Sodium:</strong> Sodium is added as sodium citrate, which is about 23% sodium by weight, so 1,000 mg of sodium is roughly 4.3 g of sodium citrate. Table salt also works: it is about 39% sodium, so 1,000 mg of sodium is roughly 2.5 g of salt. Salt tastes saltier and can be harder on the stomach at high amounts.</p>
           <p><strong>Time and containers:</strong> Pick a ride preset, use the slider (15 minute steps), or type a time such as <code>3:30</code> or <code>3.5</code> hours. Quick size buttons set every flask or bottle, and each has its own slider for fine tuning. On the Drinks tab, Fluid Required is your ride time multiplied by the fluid per hour from the Weather &amp; Hydration card (mild weather is assumed until you check the forecast). Your carbs are mixed into that fluid, so a high Carbs / Hour gives a thicker drink, and the app flags anything above about 10%. If you need more drink than your bottles hold, the app tells you when they run dry, how many refills to plan and how much carb to pack for them, and adds a Refills column to the recipe. The app warns you if the batch will not fit; a tiny overage of about 2% (at least 5 ml) still counts as fitting.</p>
+        </div>
+        <h4 class="howto-h">Disclaimers</h4>
+        <div class="howto-notes howto-disclaimers">
           <p><strong>Estimates only:</strong> These figures follow general sports nutrition ranges and are not medical advice. Try new fuel in training before race day and adjust to how you feel.</p>
+          <p><strong>High carb rates:</strong> Rates above 60 g/h work best with a mix of maltodextrin and fructose, and only if your stomach is used to it. Build up gradually in training.</p>
+          <p><strong>Teeth and sugar:</strong> Gels, sugar drinks and especially Sugar Water + Lemon bathe your teeth in sugar and acid for hours. That raises the risk of tooth decay and enamel wear. Sip plain water between mouthfuls, rinse your mouth with water after the ride, and wait about 30 minutes before brushing. Ask your dentist if you ride long distances often.</p>
         </div>
       </div>
     </div>
