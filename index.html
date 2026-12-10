@@ -430,14 +430,21 @@
     .wxh-empty { display: none; margin-top: 0.4rem; }
     .wxh-empty p { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.6rem; }
     .wxh[data-cond="none"] .wxh-empty { display: block; }
-    .wxh[data-cond="none"] .wxh-metrics, .wxh[data-cond="none"] .wxh-apply, .wxh[data-cond="none"] .wxh-foot { display: none; }
+    .wxh[data-cond="none"] .wxh-metrics, .wxh[data-cond="none"] .wxh-apply, .wxh[data-cond="none"] .wxh-foot, .wxh[data-cond="none"] .wxh-sweat { display: none; }
+    .wxh-sweat { font-size: 0.72rem; color: var(--muted); margin: 0.5rem 0 0; text-align: center; line-height: 1.3; }
     .wxh-link { background: none; border: 0; padding: 0; font-size: 0.74rem; font-weight: 700; color: var(--wct); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
     .wxh-change { margin-left: auto; }
     .wxh-alt { margin-left: 0.8rem; }
     .wxh-find { margin-top: 0.6rem; padding: 0.6rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
     .wxh-find[hidden] { display: none; }
+    .wxh, .wxh-card, .wxh-head, .wxh-loc, .wxh-top, .wxh-find, .wxh-findrow, .wxh-results { min-width: 0; max-width: 100%; box-sizing: border-box; }
+    .wxh-loc > span:not(.wxh-locname), .wxh-loc > button { flex: none; }
+    .wxh-locname { flex: 0 1 auto; min-width: 0; }
+    .surface-card, .grid > * { min-width: 0; }
+    .wxh-locname { max-width: 100%; }
+    .wxh-result { overflow-wrap: anywhere; }
     .wxh-findrow { display: flex; gap: 0.4rem; }
-    .wxh-q { flex: 1; min-width: 0; height: 2.1rem; border: 1px solid var(--line); border-radius: 999px; padding: 0 0.8rem; font-size: 0.85rem; background: var(--sub); color: var(--ink); }
+    .wxh-q { flex: 1 1 0; width: 0; min-width: 0; height: 2.1rem; border: 1px solid var(--line); border-radius: 999px; padding: 0 0.8rem; font-size: 0.85rem; background: var(--sub); color: var(--ink); }
     .wxh-results { display: grid; gap: 0.25rem; margin-top: 0.4rem; }
     .wxh-result { text-align: left; padding: 0.45rem 0.65rem; border-radius: 10px; border: 1px solid var(--line); background: var(--sub); color: var(--ink); font-size: 0.8rem; cursor: pointer; }
     .wxh-result:hover { border-color: var(--wcb); }
@@ -727,6 +734,16 @@
     .na-row { justify-content: center; }
     .na-chips { width: 100%; }
     .wx-two > .surface-subtle > div:first-child { }
+  /* Phones: keep recipe tables inside the card, amounts first */
+  html.m .rt-gel th:nth-child(2), html.m .rt-gel td:nth-child(2),
+  html.m .rt-gel th:nth-child(4), html.m .rt-gel td:nth-child(4),
+  html.m .rt-liq th:nth-child(2), html.m .rt-liq td:nth-child(2) { display: none; }
+  html.m .rt-gel th, html.m .rt-gel td, html.m .rt-liq th, html.m .rt-liq td { padding-left: .4rem !important; padding-right: .4rem !important; }
+  html.m .rt-gel td:last-child, html.m .rt-gel th:last-child { text-align: right; }
+  html.m .rt-liq th, html.m .rt-liq td { white-space: normal !important; font-size: .66rem; line-height: 1.2; padding-left: .1rem !important; padding-right: .1rem !important; }
+  html.m .rt-liq th:first-child, html.m .rt-liq td:first-child { max-width: 4.2rem; }
+  html.m .rt-liq th:first-child, html.m .rt-liq td:first-child { padding-left: 0 !important; }
+  html.m .rt-liq td.whitespace-nowrap { white-space: nowrap !important; }
   </style>
   <style id="tw-static">
 /* ===== Static styles that replace the Tailwind CDN: reset + only the utility classes this page uses ===== */
@@ -1566,7 +1583,7 @@ img,video{max-width:100%;height:auto}
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <table class="rt-gel w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                 <th class="py-2.5 pr-4 font-bold">Ingredient</th>
@@ -2012,7 +2029,7 @@ img,video{max-width:100%;height:auto}
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <table class="rt-liq w-full text-left border-collapse text-xs sm:text-sm">
             <thead id="liq-recipe-thead">
               <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                 <th class="py-2.5 pr-4 font-bold">Ingredient</th>
@@ -3906,6 +3923,7 @@ img,video{max-width:100%;height:auto}
           '<div class="wxh-empty"><p>Check the forecast to get fluid and sodium targets for your ride.</p><button type="button" class="wxh-btn wxh-check">Check Forecast</button><button type="button" class="wxh-link wxh-alt no-print">Search for a place</button></div>' +
           '<div class="wxh-metrics"><div class="wxh-metric"><div class="wxh-mlabel">' + ICON.drop + '<span>Fluid</span></div><div class="wxh-mval"><b class="wxh-fluid">-</b> ml/hr</div></div>' +
           '<div class="wxh-metric"><div class="wxh-mlabel">' + ICON.salt + '<span>Sodium</span></div><div class="wxh-mval"><b class="wxh-sodium">-</b> mg/hr</div></div></div>' +
+          '<p class="wxh-sweat">Starting point only. Sweat rates vary a lot between riders, so adjust to what you know about yourself.</p>' +
           '<div class="wxh-apply no-print"><span class="wxh-slot"></span><span class="wxh-hint">Updates sodium target only.</span></div>' +
           '<div class="wxh-foot"><span class="wxh-summary"></span><button type="button" class="wxh-why no-print">' + ICON.info + '<span>Why this recommendation?</span></button></div>' +
         '</div>';
