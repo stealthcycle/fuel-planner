@@ -3147,7 +3147,7 @@ img,video{max-width:100%;height:auto}
         // Touch: never change the value on touch-down. A vertical swipe must scroll the page;
         // the value only moves once the finger travels sideways (or on a clean tap).
         if (e.pointerType === 'touch') {
-          activeDrag = { slider, pointerId: e.pointerId, touch: true, armed: false, x0: e.clientX, y0: e.clientY, t0: Date.now() };
+          activeDrag = { slider, pointerId: e.pointerId, touch: true, armed: false, x0: e.clientX, y0: e.clientY, t0: Date.now(), v0: parseFloat(slider.value) || 0, tx: e.clientX, ty: e.clientY };
           return;
         }
 
@@ -3185,7 +3185,21 @@ img,video{max-width:100%;height:auto}
           try { slider.setPointerCapture(e.pointerId); } catch (_) {}
         }
 
-        const nextVal = computeSteppedValue(slider, e.clientX);
+        let nextVal;
+        if (activeDrag.touch) {
+          // Touch drags are relative to where the thumb was, so the value never jumps.
+          // Sliders with many steps (ride duration) move at half speed for finer control.
+          const rect = slider.getBoundingClientRect();
+          const min = parseFloat(slider.min) || 0, max = parseFloat(slider.max) || 100, step = parseFloat(slider.step) || 1;
+          const k = (max - min) / step > 40 ? 0.5 : 1;
+          const usable = Math.max(1, rect.width - 20);
+          const dxs = e.clientX - activeDrag.x0;
+          const eff = dxs > 0 ? Math.max(0, dxs - 10) : Math.min(0, dxs + 10);
+          const raw = activeDrag.v0 + (eff / usable) * (max - min) * k;
+          nextVal = Math.max(min, Math.min(max, Math.round((raw - min) / step) * step + min));
+        } else {
+          nextVal = computeSteppedValue(slider, e.clientX);
+        }
         if (String(nextVal) !== String(slider.value)) {
           slider.value = String(nextVal);
           slider.dispatchEvent(new Event('input', { bubbles: true }));
@@ -3218,6 +3232,13 @@ img,video{max-width:100%;height:auto}
         }
       };
 
+      // Once a sideways drag has started, stop the browser's own slider handling so only our relative drag moves the value
+      window.addEventListener('touchmove', (ev) => {
+        if (!activeDrag || !activeDrag.touch || !ev.cancelable) return;
+        const t = ev.touches[0]; if (!t) return;
+        const dx = Math.abs(t.clientX - activeDrag.x0), dy = Math.abs(t.clientY - activeDrag.y0);
+        if (activeDrag.armed || (dx > 3 && dx > dy)) ev.preventDefault();
+      }, { passive: false });
       window.addEventListener('pointerup', finishDrag);
       window.addEventListener('pointercancel', finishDrag);
     }
@@ -3752,7 +3773,7 @@ img,video{max-width:100%;height:auto}
       durBlock.parentElement.style.gridTemplateColumns = '1fr';
       var dl = durBlock.querySelector('label'); if (dl) dl.textContent = 'Or set a custom time (15 min steps)';
       var cl = carbBlock.querySelector('label'); if (cl) cl.textContent = 'Or set a custom amount (g/h, max 150)';
-      function apply() { t.applying = true; t.carb.value = suggest(minsOf(t.dur), effort()); fire(t.carb); t.applying = false; paintSlider(t.carb, false); refreshAll(); }
+      function apply(eff) { t.applying = true; t.carb.value = suggest(minsOf(t.dur), eff || effort()); fire(t.carb); t.applying = false; paintSlider(t.carb, false); refreshAll(); }
       t.apply = apply;
 
       var rides = [{ label: 'Coffee Ride<small>&lt;2 hrs</small>', h: 2, level: 1, lo: 0, hi: 120 }, { label: 'Fondo<small>2-5 hrs</small>', h: 4, level: 2, lo: 120, hi: 300 }, { label: 'Epic<small>5+ hrs</small>', h: 6, level: 3, lo: 300, hi: 1e9 }];
@@ -3767,7 +3788,7 @@ img,video{max-width:100%;height:auto}
       t.carb.addEventListener('input', function () { if (!t.applying) t.manual = true; refreshAll(); });
     });
     ['weather-select-effort', 'liq-weather-select-effort'].forEach(function (id) {
-      var s = $(id); if (s) s.addEventListener('change', function () { tabs.forEach(function (t) { if (t.apply) { t.manual = false; t.apply(); } }); });
+      var s = $(id); if (s) s.addEventListener('change', function () { var v = s.value; tabs.forEach(function (t) { if (t.apply) { t.manual = false; t.apply(v); } }); });
     });
 
     window.__fuelPlan = { tabs: tabs, paintSlider: paintSlider, refreshAll: refreshAll };
