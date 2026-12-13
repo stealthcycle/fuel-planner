@@ -2913,7 +2913,8 @@ img,video{max-width:100%;height:auto}
       if (sNote) {
         const pct = carbPct;
         let tone = 'text-emerald-700 dark:text-emerald-300', verdict = 'good';
-        if (pct > 12) { tone = 'text-red-700 dark:text-red-300'; verdict = 'too thick. Aim for 6-10%: lower Carbs / Hour, or carry more fluid'; }
+        if (pct > 15) { tone = 'text-red-700 dark:text-red-300'; verdict = 'too thick. Lower Carbs / Hour, or carry more fluid'; }
+        else if (pct > 12) { tone = 'text-amber-700 dark:text-amber-300'; verdict = 'thick, but normal for 80 g/h and up. Test it in training, or add fluid if it is hard to drink'; }
         else if (pct > 10) { tone = 'text-amber-700 dark:text-amber-300'; verdict = 'a little thick. Aim for 6-10%'; }
         else if (pct > 0 && pct < 4) { tone = 'text-slate-500 dark:text-slate-400'; verdict = 'very light, mostly hydration'; }
         const assumed = state.weatherLoaded ? '' : ` No forecast yet, assuming mild weather: fluid ${fluidHrNeed} ml/hr. Check the forecast to update.`;
