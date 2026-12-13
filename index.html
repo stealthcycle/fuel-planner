@@ -754,6 +754,9 @@
     .wxh-picklabel { margin: .7rem 0 .3rem; font-size: .7rem; font-weight: 700; letter-spacing: .02em; color: var(--muted); }
     .wxh-pick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; margin: 0 0 .15rem; }
     .wxh-pick button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .05rem; padding: .35rem .1rem; border-radius: .7rem; border: 1.5px solid var(--wcb, var(--line)); background: color-mix(in srgb, var(--wc, #2F5BEA) 14%, transparent); color: var(--ink); cursor: pointer; line-height: 1.15; min-width: 0; box-shadow: 0 2px 0 color-mix(in srgb, var(--wcb, #2F5BEA) 55%, transparent); transition: transform .08s, box-shadow .08s; }
+    .wxh-pickbox { container-type: inline-size; }
+    @container (max-width: 17rem) { .wxh-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .wxh-pick button { overflow: hidden; }
     .wxh-pick button:active { transform: translateY(2px); box-shadow: none; }
     .wxh-pick button b { font-size: .7rem; font-weight: 700; white-space: nowrap; }
     .wxh-pick button small { font-size: .62rem; color: var(--muted); white-space: nowrap; }
@@ -3989,7 +3992,7 @@ img,video{max-width:100%;height:auto}
           '<div class="wxh-find no-print" hidden><div class="wxh-findrow"><input type="text" class="wxh-q" placeholder="Town or city" aria-label="Search for a town or city" autocomplete="off"><button type="button" class="wxh-btn wxh-go">Search</button></div><div class="wxh-results"></div><div class="wxh-findmsg" aria-live="polite"></div><button type="button" class="wxh-link wxh-mine">Use my location</button></div>' +
           '<div class="wxh-empty"><p>Check the forecast to get fluid and sodium targets for your ride.</p><button type="button" class="wxh-btn wxh-check">Check Forecast</button><button type="button" class="wxh-link wxh-alt no-print">Search for a place</button></div>' +
           '<div class="wxh-picklabel no-print">Conditions: use the forecast, or choose</div>' +
-          '<div class="wxh-pick no-print" role="group" aria-label="Choose conditions yourself">' + PICKS.map(function (c) { return '<button type="button" data-k="' + c[0] + '"><b>' + c[1] + '</b><small>' + c[2] + '</small></button>'; }).join('') + '</div>' +
+          '<div class="wxh-pickbox no-print"><div class="wxh-pick" role="group" aria-label="Choose conditions yourself">' + PICKS.map(function (c) { return '<button type="button" data-k="' + c[0] + '"><b>' + c[1] + '</b><small>' + c[2] + '</small></button>'; }).join('') + '</div></div>' +
           '<div class="wxh-metrics"><div class="wxh-metric"><div class="wxh-mlabel">' + ICON.drop + '<span>Fluid</span></div><div class="wxh-mval"><b class="wxh-fluid">-</b> ml/hr</div></div>' +
           '<div class="wxh-metric"><div class="wxh-mlabel">' + ICON.salt + '<span>Sodium</span></div><div class="wxh-mval"><b class="wxh-sodium">-</b> mg/hr</div></div></div>' +
           '<p class="wxh-sweat">Starting point only. Sweat rates vary a lot between riders, so adjust to what you know about yourself.</p>' +
