@@ -751,6 +751,16 @@
     .wxh[data-cond="none"] { border-color: rgba(245,158,11,.55) !important; }
     .wxh[data-cond="none"] .wxh-title { color: #f59e0b; }
     @media print { .dflt-badge { display: none !important; } }
+    .wxh-picklabel { margin: .7rem 0 .3rem; font-size: .7rem; font-weight: 700; letter-spacing: .02em; color: var(--muted); }
+    .wxh-pick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; margin: 0 0 .15rem; }
+    .wxh-pick button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .05rem; padding: .35rem .1rem; border-radius: .7rem; border: 1.5px solid var(--wcb, var(--line)); background: color-mix(in srgb, var(--wc, #2F5BEA) 14%, transparent); color: var(--ink); cursor: pointer; line-height: 1.15; min-width: 0; box-shadow: 0 2px 0 color-mix(in srgb, var(--wcb, #2F5BEA) 55%, transparent); transition: transform .08s, box-shadow .08s; }
+    .wxh-pick button:active { transform: translateY(2px); box-shadow: none; }
+    .wxh-pick button b { font-size: .7rem; font-weight: 700; white-space: nowrap; }
+    .wxh-pick button small { font-size: .62rem; color: var(--muted); white-space: nowrap; }
+    .wxh-pick button.on { background: #2F5BEA; border-color: #2F5BEA; color: #fff; box-shadow: 0 2px 0 #1E3FB0; }
+    .wxh-pick button.on small { color: rgba(255,255,255,.85); }
+    .wxh[data-cond="vhot"] { --wc: #B91C1C; --wcb: #991B1B; --wct: #991B1B; }
+    .dark .wxh[data-cond="vhot"] { --wct: #FCA5A5; }
   </style>
   <style id="tw-static">
 /* ===== Static styles that replace the Tailwind CDN: reset + only the utility classes this page uses ===== */
@@ -2055,7 +2065,7 @@ img,video{max-width:100%;height:auto}
     <footer class="site-foot no-print">
       <p>&copy; <span id="foot-year">2026</span> stealthcycle &middot; Cycling Fuel Planner</p>
       <p>Estimates only, not medical or nutrition advice. Test your plan in training before race day.</p>
-      <p>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></p>
+      <p>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, using the Bureau of Meteorology (ACCESS-G) model where available</p>
     </footer>
   </div>
   <script>try { document.getElementById('foot-year').textContent = new Date().getFullYear(); } catch (e) {}</script>
@@ -2302,7 +2312,7 @@ img,video{max-width:100%;height:auto}
       showStatusBanner('Finding your location...');
       const loc = await getUserLocation();
       if (!loc) {
-        state.weatherLoaded = false; document.documentElement.dataset.wx = '';
+        state.weatherLoaded = false; state.weatherManual = ''; document.documentElement.dataset.wx = '';
         showStatusBanner('Location not available. Search for a town or city.');
         setLocationLabels('Location not set');
         document.dispatchEvent(new CustomEvent('fuel:location-needed'));
@@ -2316,9 +2326,22 @@ img,video{max-width:100%;height:auto}
         const dateStr = state.rideDate || todayStr;
         const isSelectedDateToday = dateStr === todayStr;
 
-        const currentRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Australia%2FSydney&forecast_days=1`);
-        if (!currentRes.ok) throw new Error('Network error fetching current weather data');
-        const currentData = await currentRes.json();
+        // Try the Bureau of Meteorology (ACCESS-G) model first, via Open-Meteo, then fall back to Open-Meteo's own model
+        const getWx = async (query, ok) => {
+          for (const ep of ['bom', 'forecast']) {
+            try {
+              const r = await fetch(`https://api.open-meteo.com/v1/${ep}?latitude=${lat}&longitude=${lon}&${query}`);
+              if (!r.ok) continue;
+              const d = await r.json();
+              if (d && !d.error && ok(d)) { d.__src = ep; return d; }
+            } catch (_) { /* try next source */ }
+          }
+          return null;
+        };
+        const currentData = await getWx('current=temperature_2m,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Australia%2FSydney&forecast_days=1',
+          (d) => typeof d.current?.temperature_2m === 'number' && typeof d.daily?.temperature_2m_max?.[0] === 'number');
+        if (!currentData) throw new Error('Network error fetching current weather data');
+        state.weatherSource = currentData.__src === 'bom' ? 'BOM' : 'Open-Meteo';
 
         const now = new Date();
         const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -2336,9 +2359,9 @@ img,video{max-width:100%;height:auto}
         let predictedHumidity = liveHumidity;
 
         if (!isSelectedDateToday) {
-          const predRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean&timezone=Australia%2FSydney&start_date=${dateStr}&end_date=${dateStr}`);
-          if (!predRes.ok) throw new Error('Network error fetching predicted date weather data');
-          const predData = await predRes.json();
+          const predData = await getWx(`daily=temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean&timezone=Australia%2FSydney&start_date=${dateStr}&end_date=${dateStr}`,
+            (d) => typeof d.daily?.temperature_2m_max?.[0] === 'number');
+          if (!predData) throw new Error('Network error fetching predicted date weather data');
           const predMax = predData.daily?.temperature_2m_max?.[0];
           const predMin = predData.daily?.temperature_2m_min?.[0];
           const predHum = predData.daily?.relative_humidity_2m_mean?.[0];
@@ -2353,7 +2376,7 @@ img,video{max-width:100%;height:auto}
           }
         }
 
-        state.weatherLoaded = true; document.documentElement.dataset.wx = 'loaded';
+        state.weatherLoaded = true; state.weatherManual = ''; document.documentElement.dataset.wx = 'loaded';
         state.weatherData = {
           currentTemp: liveTemp,
           minTemp: todayMin !== undefined ? Math.round(todayMin) : state.weatherData.minTemp,
@@ -2366,7 +2389,7 @@ img,video{max-width:100%;height:auto}
         };
 
         if (isSelectedDateToday) {
-          showStatusBanner(`Weather updated (${state.weatherData.currentTemp}°C, ${state.weatherData.condition}) for today.`);
+          showStatusBanner(`Weather updated (${state.weatherData.currentTemp}°C, ${state.weatherData.condition}) for today. Source: ${state.weatherSource || 'Open-Meteo'}.`);
         } else {
           showStatusBanner(`Predicted weather for ${dateStr}: ${state.weatherData.predictedTemp}°C, ${state.weatherData.humidity}% RH (Current weather kept for today).`);
         }
@@ -2387,7 +2410,7 @@ img,video{max-width:100%;height:auto}
     // Mild weather is assumed until a forecast has loaded.
     function fluidRateMlHr() {
       const t = state.weatherLoaded ? (state.weatherData.isPredictedDate ? state.weatherData.predictedTemp : state.weatherData.currentTemp) : 20;
-      const base = t < 15 ? 500 : (t > 25 ? 850 : 650);
+      const base = t < 15 ? 500 : (t > 32 ? 950 : (t > 25 ? 850 : 650));
       const adj = { easy: 0, moderate: 50, hard: 100 }[state.effortLevel] || 0;
       return Math.min(1000, Math.round((base + adj) / 50) * 50);
     }
@@ -2400,7 +2423,8 @@ img,video{max-width:100%;height:auto}
       const relevantTemp = state.weatherData.isPredictedDate ? state.weatherData.predictedTemp : state.weatherData.currentTemp;
 
       // Adjust for temperature if known
-      if (relevantTemp > 25) baseNa += 150;
+      if (relevantTemp > 32) baseNa += 250;
+      else if (relevantTemp > 25) baseNa += 150;
       else if (relevantTemp < 15) baseNa -= 100;
 
       const totalNa = Math.round(baseNa * hrs);
@@ -2469,9 +2493,21 @@ img,video{max-width:100%;height:auto}
       const liqNaBadge = document.querySelector('[data-weather-sodium-badge]');
       if (liqNaBadge) liqNaBadge.textContent = `~${w.recNaHr} mg/h Na`;
 
-      window.__fuelWeather = { fluidHr: fluidRateMlHr(), recNaHr: w.recNaHr, totalNa: w.totalNa, boxTemp, current: w.currentTemp, min: w.minTemp, max: w.maxTemp, humidity: w.humidity, condition: w.condition, predicted: !!state.weatherData.isPredictedDate };
+      window.__fuelWeather = { fluidHr: fluidRateMlHr(), recNaHr: w.recNaHr, totalNa: w.totalNa, boxTemp, current: w.currentTemp, min: w.minTemp, max: w.maxTemp, humidity: w.humidity, condition: w.condition, predicted: !!state.weatherData.isPredictedDate, manual: state.weatherManual || '' };
       document.dispatchEvent(new CustomEvent('fuel:weather', { detail: window.__fuelWeather }));
     }
+
+    // Quick temperature buttons: choose the conditions by hand instead of relying on a forecast
+    window.__setManualWeather = function (key) {
+      const T = { cool: 10, mild: 20, hot: 28, vhot: 35 };
+      if (!T[key]) { state.weatherManual = ''; fetchLiveForecast(); return; }
+      const t = T[key];
+      state.weatherManual = key;
+      state.weatherLoaded = true; document.documentElement.dataset.wx = 'loaded';
+      state.weatherData = { currentTemp: t, minTemp: t, maxTemp: t, predictedTemp: t, humidity: 50, condition: 'Chosen manually', updatedTime: 'Manual', isPredictedDate: false };
+      updateWeatherDisplays();
+      renderLiquidTab();
+    };
 
     // --- Gel Batch Math (Jimmy's Spreadsheet Model) ---
     function calculateGelBatch() {
@@ -3903,11 +3939,13 @@ img,video{max-width:100%;height:auto}
       pin: S + '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
       refresh: S + '<path d="M20 11a8 8 0 0 0-14.9-3M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 19v-4h-4"/></svg>'
     };
-    var COND = { cool: { title: 'Cool Conditions', band: '<15\u00b0C' }, mild: { title: 'Mild Conditions', band: '15-25\u00b0C' }, hot: { title: 'Hot Conditions', band: '>25\u00b0C' } };
+    var COND = { cool: { title: 'Cool Conditions', band: '<15\u00b0C' }, mild: { title: 'Mild Conditions', band: '15-25\u00b0C' }, hot: { title: 'Hot Conditions', band: '25-32\u00b0C' }, vhot: { title: 'Very Hot Conditions', band: '>32\u00b0C' } };
+    var PICKS = [['auto', 'Auto', 'Forecast'], ['cool', 'Cool', '<15\u00b0C'], ['mild', 'Mild', '15-25\u00b0C'], ['hot', 'Hot', '25-32\u00b0C'], ['vhot', 'Very hot', '32\u00b0C+']];
+    function condOf(t) { return t < 15 ? 'cool' : (t > 32 ? 'vhot' : (t > 25 ? 'hot' : 'mild')); }
     var last = window.__fuelWeather || null, insts = [], modalOpener = null;
 
     function fluidFor(cond, effort) {
-      var base = { cool: 500, mild: 650, hot: 850 }[cond], adj = { easy: 0, moderate: 50, hard: 100 }[effort] || 0;
+      var base = { cool: 500, mild: 650, hot: 850, vhot: 950 }[cond], adj = { easy: 0, moderate: 50, hard: 100 }[effort] || 0;
       return Math.min(1000, Math.round((base + adj) / 50) * 50);
     }
 
@@ -3923,7 +3961,7 @@ img,video{max-width:100%;height:auto}
     document.body.appendChild(modal);
     function openModal(inst, btn) {
       var d = last || {}, ul = $('wxm-forecast'); ul.innerHTML = '';
-      var cnd = d.boxTemp < 15 ? 'cool' : (d.boxTemp > 25 ? 'hot' : 'mild');
+      var cnd = condOf(d.boxTemp);
       $('wxm-loc').textContent = inst.locationName();
       [d.predicted ? d.boxTemp + '\u00b0C predicted' : d.current + '\u00b0C now', d.min + '\u00b0C - ' + d.max + '\u00b0C', d.humidity + '% humidity', d.condition, COND[cnd].title + ' (' + COND[cnd].band + ')'].forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
       $('wxm-effort').textContent = inst.effortLabel();
@@ -3950,6 +3988,8 @@ img,video{max-width:100%;height:auto}
           '<div class="wxh-loc">' + ICON.pin + '<span class="wxh-locname">Location not set</span><button type="button" class="wxh-link wxh-change no-print">Change</button></div>' +
           '<div class="wxh-find no-print" hidden><div class="wxh-findrow"><input type="text" class="wxh-q" placeholder="Town or city" aria-label="Search for a town or city" autocomplete="off"><button type="button" class="wxh-btn wxh-go">Search</button></div><div class="wxh-results"></div><div class="wxh-findmsg" aria-live="polite"></div><button type="button" class="wxh-link wxh-mine">Use my location</button></div>' +
           '<div class="wxh-empty"><p>Check the forecast to get fluid and sodium targets for your ride.</p><button type="button" class="wxh-btn wxh-check">Check Forecast</button><button type="button" class="wxh-link wxh-alt no-print">Search for a place</button></div>' +
+          '<div class="wxh-picklabel no-print">Conditions: use the forecast, or choose</div>' +
+          '<div class="wxh-pick no-print" role="group" aria-label="Choose conditions yourself">' + PICKS.map(function (c) { return '<button type="button" data-k="' + c[0] + '"><b>' + c[1] + '</b><small>' + c[2] + '</small></button>'; }).join('') + '</div>' +
           '<div class="wxh-metrics"><div class="wxh-metric"><div class="wxh-mlabel">' + ICON.drop + '<span>Fluid</span></div><div class="wxh-mval"><b class="wxh-fluid">-</b> ml/hr</div></div>' +
           '<div class="wxh-metric"><div class="wxh-mlabel">' + ICON.salt + '<span>Sodium</span></div><div class="wxh-mval"><b class="wxh-sodium">-</b> mg/hr</div></div></div>' +
           '<p class="wxh-sweat">Starting point only. Sweat rates vary a lot between riders, so adjust to what you know about yourself.</p>' +
@@ -3957,6 +3997,8 @@ img,video{max-width:100%;height:auto}
           '<div class="wxh-foot"><span class="wxh-summary"></span><button type="button" class="wxh-why no-print">' + ICON.info + '<span>Why this recommendation?</span></button></div>' +
         '</div>';
       var q = function (s) { return root.querySelector(s); };
+      function syncPick(on) { [].forEach.call(root.querySelectorAll('.wxh-pick button'), function (b) { var a = b.getAttribute('data-k') === on; b.classList.toggle('on', a); b.setAttribute('aria-pressed', String(a)); }); }
+      root.querySelector('.wxh-pick').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && window.__setManualWeather) window.__setManualWeather(b.getAttribute('data-k')); });
       apply.textContent = 'Apply Sodium'; apply.classList.add('wxh-btn'); q('.wxh-slot').appendChild(apply);
       if (dateInput) { dateInput.setAttribute('aria-label', 'Ride date'); q('.wxh-date').appendChild(dateInput); }
       q('.wxh-icon').addEventListener('click', function () { refresh.click(); });
@@ -4007,14 +4049,15 @@ img,video{max-width:100%;height:auto}
       weather.remove();
 
       inst.render = function () {
-        var loaded = loc && !/not set/i.test(loc.textContent) && last;
-        if (!loaded) { setAttr(root, 'data-cond', 'none'); setText(q('.wxh-title'), 'Forecast needed'); setText(q('.wxh-band'), ''); setText(q('.wxh-locname'), loc ? loc.textContent.replace(/\s+/g, ' ').trim() : 'Location not set'); setText(q('.wxh-empty p'), inst.locNeeded ? 'Location not available. Search for a town or city to get a forecast.' : 'Check the forecast to get fluid and sodium targets for your ride.'); return; }
+        var loaded = last && (last.manual || (loc && !/not set/i.test(loc.textContent)));
+        if (!loaded) { syncPick(''); setAttr(root, 'data-cond', 'none'); setText(q('.wxh-title'), 'Forecast needed'); setText(q('.wxh-band'), ''); setText(q('.wxh-locname'), loc ? loc.textContent.replace(/\s+/g, ' ').trim() : 'Location not set'); setText(q('.wxh-empty p'), inst.locNeeded ? 'Location not available. Search for a town or city to get a forecast.' : 'Check the forecast to get fluid and sodium targets for your ride.'); return; }
         inst.locNeeded = false;
-        var t = last.boxTemp, cond = t < 15 ? 'cool' : (t > 25 ? 'hot' : 'mild');
+        var t = last.boxTemp, cond = condOf(t);
         setAttr(root, 'data-cond', cond);
-        setText(q('.wxh-title'), COND[cond].title); setText(q('.wxh-band'), Math.round(t) + '\u00b0C ' + (last.predicted ? 'forecast' : 'now')); setText(q('.wxh-locname'), loc.textContent.replace(/\s+/g, ' ').trim());
+        setText(q('.wxh-title'), COND[cond].title); setText(q('.wxh-band'), last.manual ? 'Chosen by you' : Math.round(t) + '\u00b0C ' + (last.predicted ? 'forecast' : 'now')); setText(q('.wxh-locname'), last.manual ? 'Chosen manually' : loc.textContent.replace(/\s+/g, ' ').trim());
         setText(q('.wxh-fluid'), String(last.fluidHr != null ? last.fluidHr : fluidFor(cond, effort ? effort.value : 'easy'))); setText(q('.wxh-sodium'), String(last.recNaHr));
-        setText(q('.wxh-summary'), last.condition + ' \u2022 ' + last.min + '\u00b0C - ' + last.max + '\u00b0C');
+        setText(q('.wxh-summary'), last.manual ? COND[cond].band : last.condition + ' \u2022 ' + last.min + '\u00b0C - ' + last.max + '\u00b0C');
+        syncPick(last.manual || 'auto');
       };
       insts.push(inst); inst.render();
     }
