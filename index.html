@@ -1189,7 +1189,7 @@ img,video{max-width:100%;height:auto}
               Predicted Temp &amp; Humidity
             </span>
             <div class="h-8 flex items-center justify-between gap-2 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/70 text-xs font-bold tabular-nums">
-              <span id="weather-temp-readout">21 °C (Now)</span>
+              <span id="weather-temp-readout">21 °C (Today's max)</span>
               <span class="text-slate-300 dark:text-slate-600">|</span>
               <span id="weather-humidity-readout">88% RH</span>
             </div>
@@ -1678,7 +1678,7 @@ img,video{max-width:100%;height:auto}
               Predicted Temp &amp; Humidity
             </span>
             <div class="h-8 flex items-center justify-between gap-2 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/70 text-xs font-bold tabular-nums">
-              <span data-weather-temp>21 °C (Now)</span>
+              <span data-weather-temp>21 °C (Today's max)</span>
               <span class="text-slate-300 dark:text-slate-600">|</span>
               <span data-weather-humidity>88% RH</span>
             </div>
@@ -2369,9 +2369,8 @@ img,video{max-width:100%;height:auto}
           const predMin = predData.daily?.temperature_2m_min?.[0];
           const predHum = predData.daily?.relative_humidity_2m_mean?.[0];
 
-          if (predMax !== undefined && predMin !== undefined) {
-            predictedTemp = Math.round((predMax + predMin) / 2);
-          } else if (predMax !== undefined) {
+          // Plan for the hottest part of the day (riders usually prep the night before or that morning)
+          if (predMax !== undefined) {
             predictedTemp = Math.round(predMax);
           }
           if (predHum !== undefined) {
@@ -2392,9 +2391,9 @@ img,video{max-width:100%;height:auto}
         };
 
         if (isSelectedDateToday) {
-          showStatusBanner(`Weather updated (${state.weatherData.currentTemp}°C, ${state.weatherData.condition}) for today. Source: ${state.weatherSource || 'Open-Meteo'}.`);
+          showStatusBanner(`Weather updated (max ${state.weatherData.maxTemp}°C, now ${state.weatherData.currentTemp}°C, ${state.weatherData.condition}) for today. Source: ${state.weatherSource || 'Open-Meteo'}.`);
         } else {
-          showStatusBanner(`Predicted weather for ${dateStr}: ${state.weatherData.predictedTemp}°C, ${state.weatherData.humidity}% RH (Current weather kept for today).`);
+          showStatusBanner(`Forecast max for ${dateStr}: ${state.weatherData.predictedTemp}°C, ${state.weatherData.humidity}% RH (Current weather kept for today).`);
         }
       } catch (err) {
         console.warn('Could not update live weather:', err);
@@ -2409,10 +2408,18 @@ img,video{max-width:100%;height:auto}
       renderLiquidTab();
     }
 
+    // Temperature used for planning: the forecast maximum for the ride day, not the temperature right now,
+    // since most riders mix bottles the night before or early that morning.
+    function rideTemp() {
+      const w = state.weatherData;
+      if (w.isPredictedDate) return w.predictedTemp;
+      return typeof w.maxTemp === 'number' ? Math.max(w.maxTemp, w.currentTemp) : w.currentTemp;
+    }
+
     // Fluid per hour for the ride. The weather card and the Drinks tab both use it.
     // Mild weather is assumed until a forecast has loaded.
     function fluidRateMlHr() {
-      const t = state.weatherLoaded ? (state.weatherData.isPredictedDate ? state.weatherData.predictedTemp : state.weatherData.currentTemp) : 20;
+      const t = state.weatherLoaded ? rideTemp() : 20;
       const base = t < 15 ? 500 : (t > 32 ? 950 : (t > 25 ? 850 : 650));
       const adj = { easy: 0, moderate: 50, hard: 100 }[state.effortLevel] || 0;
       return Math.min(1000, Math.round((base + adj) / 50) * 50);
@@ -2423,7 +2430,7 @@ img,video{max-width:100%;height:auto}
       if (state.effortLevel === 'easy') baseNa = 350;
       if (state.effortLevel === 'hard') baseNa = 700;
 
-      const relevantTemp = state.weatherData.isPredictedDate ? state.weatherData.predictedTemp : state.weatherData.currentTemp;
+      const relevantTemp = rideTemp();
 
       // Adjust for temperature if known
       if (relevantTemp > 32) baseNa += 250;
@@ -2449,7 +2456,7 @@ img,video{max-width:100%;height:auto}
       syncDateFields();
       const hrs = state.activeTab === 'gel' ? parseDurationHours(state.durationStr) : parseDurationHours(state.liqDurationStr);
       const w = computeWeatherRecommendation(hrs);
-      const boxTemp = state.weatherData.isPredictedDate ? w.predictedTemp : w.currentTemp;
+      const boxTemp = rideTemp();
       const iconMarkup = getWeatherIconSvg(w.condition);
 
       // Gel weather card
@@ -2468,7 +2475,7 @@ img,video{max-width:100%;height:auto}
       const gelCondLabel = document.getElementById('weather-condition-label');
       if (gelCondLabel) gelCondLabel.textContent = w.condition;
       const gelTempReadout = document.getElementById('weather-temp-readout');
-      if (gelTempReadout) gelTempReadout.textContent = state.weatherData.isPredictedDate ? `${boxTemp} °C (Predicted)` : `${boxTemp} °C (Now)`;
+      if (gelTempReadout) gelTempReadout.textContent = state.weatherData.isPredictedDate ? `${boxTemp} °C (Forecast max)` : `${boxTemp} °C (Today's max)`;
       const gelHumReadout = document.getElementById('weather-humidity-readout');
       if (gelHumReadout) gelHumReadout.textContent = `${w.humidity}% RH`;
       const gelNaBadge = document.getElementById('weather-sodium-badge');
@@ -2490,7 +2497,7 @@ img,video{max-width:100%;height:auto}
       const liqCondLabel = document.querySelector('[data-weather-condition]');
       if (liqCondLabel) liqCondLabel.textContent = w.condition;
       const liqTempReadout = document.querySelector('[data-weather-temp]');
-      if (liqTempReadout) liqTempReadout.textContent = state.weatherData.isPredictedDate ? `${boxTemp} °C (Predicted)` : `${boxTemp} °C (Now)`;
+      if (liqTempReadout) liqTempReadout.textContent = state.weatherData.isPredictedDate ? `${boxTemp} °C (Forecast max)` : `${boxTemp} °C (Today's max)`;
       const liqHumReadout = document.querySelector('[data-weather-humidity]');
       if (liqHumReadout) liqHumReadout.textContent = `${w.humidity}% RH`;
       const liqNaBadge = document.querySelector('[data-weather-sodium-badge]');
@@ -3966,7 +3973,7 @@ img,video{max-width:100%;height:auto}
       var d = last || {}, ul = $('wxm-forecast'); ul.innerHTML = '';
       var cnd = condOf(d.boxTemp);
       $('wxm-loc').textContent = inst.locationName();
-      [d.predicted ? d.boxTemp + '\u00b0C predicted' : d.current + '\u00b0C now', d.min + '\u00b0C - ' + d.max + '\u00b0C', d.humidity + '% humidity', d.condition, COND[cnd].title + ' (' + COND[cnd].band + ')'].forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+      [d.boxTemp + '\u00b0C max (used for planning)', d.predicted ? null : d.current + '\u00b0C now', d.min + '\u00b0C - ' + d.max + '\u00b0C', d.humidity + '% humidity', d.condition, COND[cnd].title + ' (' + COND[cnd].band + ')'].forEach(function (t) { if (t == null) return; var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
       $('wxm-effort').textContent = inst.effortLabel();
       modalOpener = btn; modal.hidden = false; document.body.style.overflow = 'hidden'; modal.querySelector('.wxm-close').focus();
     }
@@ -4057,7 +4064,7 @@ img,video{max-width:100%;height:auto}
         inst.locNeeded = false;
         var t = last.boxTemp, cond = condOf(t);
         setAttr(root, 'data-cond', cond);
-        setText(q('.wxh-title'), COND[cond].title); setText(q('.wxh-band'), last.manual ? 'Chosen by you' : Math.round(t) + '\u00b0C ' + (last.predicted ? 'forecast' : 'now')); setText(q('.wxh-locname'), last.manual ? 'Chosen manually' : loc.textContent.replace(/\s+/g, ' ').trim());
+        setText(q('.wxh-title'), COND[cond].title); setText(q('.wxh-band'), last.manual ? 'Chosen by you' : 'Max ' + Math.round(t) + '\u00b0C'); setText(q('.wxh-locname'), last.manual ? 'Chosen manually' : loc.textContent.replace(/\s+/g, ' ').trim());
         setText(q('.wxh-fluid'), String(last.fluidHr != null ? last.fluidHr : fluidFor(cond, effort ? effort.value : 'easy'))); setText(q('.wxh-sodium'), String(last.recNaHr));
         setText(q('.wxh-summary'), last.manual ? COND[cond].band : last.condition + ' \u2022 ' + last.min + '\u00b0C - ' + last.max + '\u00b0C');
         syncPick(last.manual || 'auto');
