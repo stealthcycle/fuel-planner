@@ -326,6 +326,16 @@
     .chip:hover { border-color: #2F5BEA; }
     .chip.on { background: #2F5BEA; border-color: #2F5BEA; color: #fff; }
     .chip.on small { color: rgba(255,255,255,.85); }
+    /* Which-ratio note under the ratio buttons */
+    .ratio-why { margin: -0.15rem 0 0.6rem; font-size: 0.75rem; color: var(--muted); }
+    .ratio-why summary { cursor: pointer; font-weight: 700; color: #2F5BEA; text-decoration: underline; text-underline-offset: 2px; list-style: none; display: inline-block; }
+    .ratio-why summary::-webkit-details-marker { display: none; }
+    .dark .ratio-why summary { color: #8FA8FF; }
+    .ratio-why ul { margin: 0.45rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
+    .ratio-why li { padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--sub); line-height: 1.35; }
+    .ratio-why li b { color: var(--ink); }
+    .ratio-why li.on { border-color: #2F5BEA; }
+    .ratio-why p { margin: 0.4rem 0 0; line-height: 1.35; }
     #gel-tab-panel:not(.hidden), #liquid-tab-panel:not(.hidden) { display: flex; flex-direction: column; gap: 1.25rem; margin: 0 !important; }
     #gel-tab-panel > *, #liquid-tab-panel > * { margin: 0 !important; }
     #gel-tab-panel > section[aria-label="Gel Fueling Inputs"] { order: 1; }
@@ -3854,6 +3864,15 @@ img,video{max-width:100%;height:auto}
       grid.before(group('Maltodextrin : fructose', RATIOS.map(function (r) { return { label: r.label, m: r.m, f: r.f }; }),
         function (o) { return Math.abs(parseFloat(m.value) - o.m) < 0.001 && Math.abs(parseFloat(f.value) - o.f) < 0.001; },
         function (o) { m.value = o.m; f.value = o.f; fire(m); fire(f); }));
+      // Plain-language note: what each ratio is and when it suits
+      var why = document.createElement('details'); why.className = 'ratio-why no-print';
+      why.innerHTML = '<summary>Which ratio when?</summary><ul>' +
+        '<li data-m="1" data-f="0.8"><b>1 : 0.8</b> \u2013 Best all-rounder, and the one to use from about 80 to 120 g/h. The extra fructose uses a second gut pathway, so you absorb more carbs per hour with less bloating.</li>' +
+        '<li data-m="1" data-f="1"><b>1 : 1</b> \u2013 A bit more fructose again. For very high rates (100 g/h and up) on long or hard rides, if your gut is trained for it. Same split as table sugar.</li>' +
+        '<li data-m="2" data-f="1"><b>2 : 1</b> \u2013 The classic mix with less fructose, so gentler if fructose upsets your stomach. Good up to about 80 g/h, on shorter or easier rides, or while you build up your gut.</li>' +
+        '</ul><p>Under about 60 g/h the ratio makes little difference. Try any new ratio on training rides first.</p>';
+      grid.before(why);
+      refreshers.push(function () { [].forEach.call(why.querySelectorAll('li'), function (li) { li.classList.toggle('on', Math.abs(parseFloat(m.value) - +li.dataset.m) < 0.001 && Math.abs(parseFloat(f.value) - +li.dataset.f) < 0.001); }); });
     });
     var sw = $('liq-sugar-controls-wrap');
     if (sw) { var n = document.createElement('p'); n.className = 'text-[11px] text-slate-500 dark:text-slate-400'; n.textContent = 'Table sugar is already 1 : 1 glucose to fructose, so no ratio is needed.'; sw.prepend(n); }
@@ -4147,7 +4166,7 @@ img,video{max-width:100%;height:auto}
           <p><strong>Basic and Advanced:</strong> Basic asks for ride length, how hard the ride is, carbs per hour and your flasks or bottles, then shows a short recipe. Advanced adds the ratio, thickness, sodium, weather advice, flask and bottle sizes and the full recipe table. Your recipe stays the same when you switch.</p>
           <p><strong>How amounts are calculated:</strong> Recipes scale from a base batch of 120 g carbohydrate powders (66.7 g maltodextrin and 53.3 g fructose) plus 4 g pectin and 80 g water, which makes about 150 ml of gel. Your Total Carbs sets the scale, and every ingredient follows it.</p>
           <p><strong>Suggested Carbs / Hour:</strong> The app suggests a rate from your Ride Duration and effort zone, from about 30 g/h on short rides up to 90 g/h on long ones. Zone 3 adds 15 g/h and Zone 4+ adds 30 g/h. It is a starting point, so use the buttons or slider to set your own.</p>
-          <p><strong>Ratios:</strong> Maltodextrin : fructose of 1 : 0.8 is the default. 1 : 1 is an even split and 2 : 1 is glucose-heavy. Sugar Water + Lemon uses ordinary table sugar, which is already half glucose and half fructose, so it needs no ratio. Lemon juice scales with the total drink volume and the amount of sugar.</p>
+          <p><strong>Ratios:</strong> Maltodextrin : fructose of 1 : 0.8 is the default and the best all-rounder, especially from about 80 to 120 g/h, because fructose is absorbed by a second pathway in the gut. 1 : 1 is an even split for very high rates (100 g/h and up) if your gut is trained for it. 2 : 1 is glucose-heavy and gentler if fructose upsets your stomach, so it suits rates up to about 80 g/h. Under about 60 g/h the ratio makes little difference. Sugar Water + Lemon uses ordinary table sugar, which is already half glucose and half fructose, so it needs no ratio. Lemon juice scales with the total drink volume and the amount of sugar.</p>
           <p><strong>Gel thickness:</strong> Thin uses more water, so the batch makes more volume. Thick uses less water and a little more pectin, so it makes less. Pectin clumps if dumped straight into liquid, so stir it into the dry powders first, then whisk into warm water.</p>
           <p><strong>Weather &amp; Hydration:</strong> The app uses your location and ride date to fetch a forecast. If location is blocked, search for a town or city instead. The app remembers the place you pick on that device. Conditions are Cool (under 15°C), Mild (15-25°C) and Hot (over 25°C). Fluid is estimated at 500, 650 or 850 ml/hr for those conditions, plus up to 100 ml/hr for harder zones. Sodium starts at 350 mg/hr in Zone 2, 500 in Zone 3 and 700 in Zone 4+, then adds 150 above 25°C or takes off 100 below 15°C. Apply Sodium changes the sodium target only.</p>
           <p><strong>Sodium:</strong> Sodium is added as sodium citrate, which is about 23% sodium by weight, so 1,000 mg of sodium is roughly 4.3 g of sodium citrate. Table salt also works: it is about 39% sodium, so 1,000 mg of sodium is roughly 2.5 g of salt. Salt tastes saltier and can be harder on the stomach at high amounts.</p>
