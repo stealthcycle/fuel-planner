@@ -3998,9 +3998,12 @@ img,video{max-width:100%;height:auto}
       var p = sec.querySelector('h2'); p = p && p.parentElement.querySelector('p');
       var rows = Array.prototype.map.call(sec.querySelectorAll('tbody tr'), function (tr) {
         var c = Array.prototype.map.call(tr.children, function (td) { return td.textContent.replace(/\s+/g, ' ').trim(); });
-        return /^0(\.0+)? ?(g|mg|ml)?$/.test(c[2] || '0') ? '' : c[0] + ': ' + c[2];
+        // Drinks has a column per bottle, so its batch amount is the last cell. Gels ends with a notes column.
+        var amt = tr.closest('#liq-recipe-tbody') ? c[c.length - 1] : c[2];
+        return tr.hidden || /^(\u2014|\u2013|-|0(\.0+)? ?(g|mg|ml)?)$/.test(amt || '0') ? '' : c[0] + ': ' + amt;
       }).filter(Boolean);
-      return title + '\n' + (p ? p.textContent.replace(/\s+/g, ' ').trim() : '') + '\n\n' + rows.join('\n');
+      var sub = sec.querySelector('#liq-recipe-tbody') ? 'Full batch for the whole ride: ' + $('liq-stat-total-carbs').textContent.trim() + ' carbs.' : (p ? p.textContent.replace(/\s+/g, ' ').trim() : '');
+      return title + '\n' + sub + '\n\n' + rows.join('\n');
     }
     function wire(printId, copyId, title) {
       var pb = $(printId), cb = $(copyId); if (!pb) return; var sec = pb.closest('section') || pb.closest('.print-card');
