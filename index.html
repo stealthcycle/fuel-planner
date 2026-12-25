@@ -645,6 +645,7 @@
     .br-head { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
     .br-big { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; color: var(--brand); font-variant-numeric: tabular-nums; }
     .br-sub { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+    .br-note { margin: 0.6rem 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--muted); }
     .br-list { list-style: none; margin: 0.6rem 0 0; padding: 0; }
     .br-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--line); font-size: 0.95rem; }
     .br-list li b { font-variant-numeric: tabular-nums; text-align: right; }
@@ -1427,7 +1428,7 @@ img,video{max-width:100%;height:auto}
                       Sodium (mg/h)
                     </label>
                     <label class="inline-flex items-center gap-1 text-[11px] font-semibold cursor-pointer select-none shrink-0 whitespace-nowrap">
-                      <input id="gel-toggle-sodium" type="checkbox" class="w-3.5 h-3.5 accent-purple-600 rounded cursor-pointer" />
+                      <input id="gel-toggle-sodium" type="checkbox" checked class="w-3.5 h-3.5 accent-purple-600 rounded cursor-pointer" />
                       <span>Use</span>
                     </label>
                   </div>
@@ -1437,7 +1438,7 @@ img,video{max-width:100%;height:auto}
                     min="0"
                     max="3000"
                     step="25"
-                    value="400"
+                    value="350"
                     class="w-full h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
                   />
                   <p id="gel-sodium-hint" class="text-[11px] text-slate-500 dark:text-slate-400">Sodium disabled</p>
@@ -1631,6 +1632,7 @@ img,video{max-width:100%;height:auto}
             <tbody id="gel-recipe-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 tabular-nums"></tbody>
           </table>
         </div>
+        <p id="gel-sodium-note" class="text-xs text-slate-500 dark:text-slate-400 tabular-nums"></p>
       </section>
     </main>
 
@@ -1965,7 +1967,7 @@ img,video{max-width:100%;height:auto}
                       Sodium (mg/h)
                     </label>
                     <label class="inline-flex items-center gap-1 text-[11px] font-semibold cursor-pointer select-none shrink-0 whitespace-nowrap">
-                      <input id="liq-toggle-sodium" type="checkbox" class="w-3.5 h-3.5 accent-purple-600 rounded cursor-pointer" />
+                      <input id="liq-toggle-sodium" type="checkbox" checked class="w-3.5 h-3.5 accent-purple-600 rounded cursor-pointer" />
                       <span>Use</span>
                     </label>
                   </div>
@@ -1975,9 +1977,10 @@ img,video{max-width:100%;height:auto}
                     min="0"
                     max="3000"
                     step="25"
-                    value="500"
+                    value="350"
                     class="w-full h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
                   />
+                  <p id="liq-sodium-hint" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums"></p>
                 </div>
 
               </div>
@@ -2076,6 +2079,7 @@ img,video{max-width:100%;height:auto}
             <tbody id="liq-recipe-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 tabular-nums"></tbody>
           </table>
         </div>
+        <p id="liq-sodium-note" class="text-xs text-slate-500 dark:text-slate-400 tabular-nums"></p>
       </div>
     </section>
 
@@ -2106,8 +2110,9 @@ img,video{max-width:100%;height:auto}
       carbsPerHour: 60,
       maltoRatio: 1.0,
       fructoseRatio: 0.8,
-      sodiumMgHr: 400,
-      sodiumEnabled: false,
+      sodiumMgHr: 350,
+      sodiumEnabled: true,
+      sodiumAuto: true,   // follows effort and forecast until the rider sets a number
       consistency: 1.0,
       flasks: [
         { id: 1, cap: 150, active: true },
@@ -2136,8 +2141,9 @@ img,video{max-width:100%;height:auto}
       liqFructoseRatio: 0.8,
       liqLemonEnabled: true,
       liqLemonRateMl750: 20,
-      liqSodiumMgHr: 500,
-      liqSodiumEnabled: false,
+      liqSodiumMgHr: 350,
+      liqSodiumEnabled: true,
+      liqSodiumAuto: true,
       liqBottles: [
         { id: 1, cap: 750, active: true },
         { id: 2, cap: 750, active: true },
@@ -2334,6 +2340,8 @@ img,video{max-width:100%;height:auto}
         state.weatherLoaded = false; state.weatherManual = ''; document.documentElement.dataset.wx = '';
         showStatusBanner('Location not available. Search for a town or city.');
         setLocationLabels('Location not set');
+        renderGelTab();
+        renderLiquidTab();
         document.dispatchEvent(new CustomEvent('fuel:location-needed'));
         return;
       }
@@ -2420,7 +2428,7 @@ img,video{max-width:100%;height:auto}
         }
         showStatusBanner('Weather update completed (using offline/cached forecast).');
       }
-      updateWeatherDisplays();
+      renderGelTab();
       renderLiquidTab();
     }
 
@@ -2446,9 +2454,10 @@ img,video{max-width:100%;height:auto}
       if (state.effortLevel === 'easy') baseNa = 350;
       if (state.effortLevel === 'hard') baseNa = 700;
 
-      const relevantTemp = rideTemp();
+      // Mild weather is assumed until a forecast has loaded, the same as for fluid
+      const relevantTemp = state.weatherLoaded ? rideTemp() : 20;
 
-      // Adjust for temperature if known
+      // Adjust for temperature
       if (relevantTemp > 32) baseNa += 250;
       else if (relevantTemp > 25) baseNa += 150;
       else if (relevantTemp < 15) baseNa -= 100;
@@ -2531,9 +2540,48 @@ img,video{max-width:100%;height:auto}
       state.weatherManual = key;
       state.weatherLoaded = true; document.documentElement.dataset.wx = 'loaded';
       state.weatherData = { currentTemp: t, minTemp: t, maxTemp: t, predictedTemp: t, humidity: 50, condition: 'Chosen manually', updatedTime: 'Manual', isPredictedDate: false };
-      updateWeatherDisplays();
+      renderGelTab();
       renderLiquidTab();
     };
+
+    // Sodium follows the recommendation until the rider types a number or taps a quick pick
+    function syncAutoSodium(isLiq) {
+      if (!(isLiq ? state.liqSodiumAuto : state.sodiumAuto)) return;
+      const rec = computeWeatherRecommendation(0).recNaHr;
+      if (isLiq) state.liqSodiumMgHr = rec; else state.sodiumMgHr = rec;
+      const input = document.getElementById(isLiq ? 'liq-input-sodium-hr' : 'gel-input-sodium');
+      if (input && input.value !== String(rec)) input.value = rec;
+    }
+
+    // The forecast card offers a way back to the recommendation only when the plan is not already following it
+    function updateSodiumApply(isLiq) {
+      const btn = document.getElementById(isLiq ? 'btn-liq-apply-weather-sodium' : 'btn-apply-weather-sodium');
+      const hint = btn && btn.closest('.wxh-apply') && btn.closest('.wxh-apply').querySelector('.wxh-hint');
+      if (!hint) return;
+      const following = isLiq ? state.liqSodiumAuto && state.liqSodiumEnabled : state.sodiumAuto && state.sodiumEnabled;
+      btn.style.display = following ? 'none' : '';
+      hint.textContent = following ? 'Your recipe uses this sodium target.' : 'Updates sodium target only.';
+    }
+
+    function sodiumHintText(isLiq) {
+      if (!(isLiq ? state.liqSodiumEnabled : state.sodiumEnabled)) return 'Sodium off';
+      const auto = isLiq ? state.liqSodiumAuto : state.sodiumAuto;
+      return auto ? (state.weatherLoaded ? 'Follows effort and forecast' : 'Follows effort, mild weather assumed') : 'Set by you';
+    }
+
+    // Sodium in each litre of the finished drink
+    function sodiumPerLitre() {
+      const fluid = fluidRateMlHr();
+      return state.liqSodiumEnabled && fluid > 0 ? Math.round(state.liqSodiumMgHr / fluid * 1000) : 0;
+    }
+
+    function sodiumNoteText(isLiq) {
+      const mgHr = isLiq ? (state.liqSodiumEnabled ? state.liqSodiumMgHr : 0) : (state.sodiumEnabled ? state.sodiumMgHr : 0);
+      if (!mgHr) return '';
+      const perL = isLiq ? sodiumPerLitre() : 0;
+      const strength = isLiq ? `, or ${perL} mg per litre${perL > 1000 ? ' (this may taste very salty)' : ''}` : '';
+      return `Includes ${mgHr} mg of sodium per hour${strength}. Using gels and drinks on the same ride? Take this sodium from only one: open the other tab in Advanced and untick Use next to Sodium.`;
+    }
 
     // --- Gel Batch Math (Jimmy's Spreadsheet Model) ---
     function calculateGelBatch() {
@@ -2596,6 +2644,7 @@ img,video{max-width:100%;height:auto}
 
     // --- Render Gel Tab ---
     function renderGelTab() {
+      syncAutoSodium(false);
       let calc = calculateGelBatch();
       if (!state.flasksManual && autoSizeContainers(state.flasks, calc.estimatedGelVolumeMl, 3,
           (i, cap) => ({ id: state.flasks.reduce((m, f) => Math.max(m, f.id), 0) + 1, cap, active: true }))) {
@@ -2708,7 +2757,9 @@ img,video{max-width:100%;height:auto}
       if (ratioSummary) ratioSummary.textContent = `Carb split: ${(calc.maltoFrac * 100).toFixed(1)}% Maltodextrin / ${(calc.fructoseFrac * 100).toFixed(1)}% Fructose`;
 
       const sodiumHint = document.getElementById('gel-sodium-hint');
-      if (sodiumHint) sodiumHint.textContent = state.sodiumEnabled ? `${state.sodiumMgHr} mg/h Na` : 'Sodium disabled';
+      if (sodiumHint) sodiumHint.textContent = sodiumHintText(false);
+      document.getElementById('gel-sodium-note').textContent = sodiumNoteText(false);
+      updateSodiumApply(false);
 
       // KPI Cards
       document.getElementById('gel-kpi-volume').textContent = `${calc.estimatedGelVolumeMl} ml`;
@@ -2863,6 +2914,7 @@ img,video{max-width:100%;height:auto}
     }
 
     function renderLiquidTab() {
+      syncAutoSodium(true);
       const hours = parseDurationHours(state.liqDurationStr);
       const totalCarbs = state.liqCarbsPerHour * hours;
       if (!state.bottlesManual) {
@@ -3056,6 +3108,10 @@ img,video{max-width:100%;height:auto}
         maltoG = sum > 0 ? totalCarbs * (state.liqMaltoRatio / sum) : totalCarbs * 0.556;
         fructoseG = sum > 0 ? totalCarbs * (state.liqFructoseRatio / sum) : totalCarbs * 0.444;
       }
+
+      document.getElementById('liq-sodium-hint').textContent = sodiumHintText(true) + (state.liqSodiumEnabled ? ` · ${sodiumPerLitre()} mg per litre` : '');
+      document.getElementById('liq-sodium-note').textContent = sodiumNoteText(true);
+      updateSodiumApply(true);
 
       let naG = 0;
       if (state.liqSodiumEnabled) {
@@ -3374,7 +3430,7 @@ img,video{max-width:100%;height:auto}
           state.effortLevel = e.target.value;
           const liqEffort = document.getElementById('liq-weather-select-effort');
           if (liqEffort) liqEffort.value = e.target.value;
-          updateWeatherDisplays();
+          renderGelTab();
           renderLiquidTab();
         });
       }
@@ -3384,7 +3440,7 @@ img,video{max-width:100%;height:auto}
           state.effortLevel = e.target.value;
           const gelEffort = document.getElementById('weather-select-effort');
           if (gelEffort) gelEffort.value = e.target.value;
-          updateWeatherDisplays();
+          renderGelTab();
           renderLiquidTab();
         });
       }
@@ -3603,7 +3659,7 @@ img,video{max-width:100%;height:auto}
       const gelNaToggle = document.getElementById('gel-toggle-sodium');
       if (gelNaToggle) gelNaToggle.addEventListener('change', (e) => { state.sodiumEnabled = e.target.checked; renderGelTab(); });
       const gelNaInput = document.getElementById('gel-input-sodium');
-      if (gelNaInput) gelNaInput.addEventListener('input', (e) => { state.sodiumMgHr = Math.max(0, parseInt(e.target.value, 10) || 0); renderGelTab(); });
+      if (gelNaInput) gelNaInput.addEventListener('input', (e) => { state.sodiumAuto = false; state.sodiumMgHr = Math.max(0, parseInt(e.target.value, 10) || 0); renderGelTab(); });
 
       // Gel ratio inputs (fed by the ratio buttons)
       const gelMaltoInput = document.getElementById('gel-input-malto');
@@ -3643,7 +3699,8 @@ img,video{max-width:100%;height:auto}
       });
 
       document.getElementById('liq-input-sodium-hr').addEventListener('input', (e) => {
-        state.liqSodiumMgHr = parseInt(e.target.value, 10) || 0;
+        state.liqSodiumAuto = false;
+        state.liqSodiumMgHr = Math.max(0, parseInt(e.target.value, 10) || 0);
         renderLiquidTab();
       });
 
@@ -3661,6 +3718,7 @@ img,video{max-width:100%;height:auto}
         const w = computeWeatherRecommendation(hrs);
         state.sodiumMgHr = w.recNaHr;
         state.sodiumEnabled = true;
+        state.sodiumAuto = true;
         document.getElementById('gel-input-sodium').value = w.recNaHr;
         document.getElementById('gel-toggle-sodium').checked = true;
         showStatusBanner(`Applied ${w.recNaHr} mg/h sodium recommendation to gel formulation.`);
@@ -3672,6 +3730,7 @@ img,video{max-width:100%;height:auto}
         const w = computeWeatherRecommendation(hrs);
         state.liqSodiumMgHr = w.recNaHr;
         state.liqSodiumEnabled = true;
+        state.liqSodiumAuto = true;
         document.getElementById('liq-input-sodium-hr').value = w.recNaHr;
         document.getElementById('liq-toggle-sodium').checked = true;
         showStatusBanner(`Applied ${w.recNaHr} mg/h sodium recommendation to drink mix.`);
@@ -4158,7 +4217,7 @@ img,video{max-width:100%;height:auto}
             <li><strong>Enter your ride.</strong> Pick Coffee ride, Fondo or Epic, or set a custom time. Choose your effort zone and the app suggests carbs per hour, which you can change.</li>
             <li><strong>Set the mix.</strong> Choose a maltodextrin-to-fructose ratio (1 : 0.8, 1 : 1 or 2 : 1) and, for gels, how thin or thick you want them.</li>
             <li><strong>Add your containers.</strong> Set the number and size of your flasks or bottles. The app warns you if the batch won't fit.</li>
-            <li><strong>Check the forecast (optional).</strong> For hot rides the app suggests extra sodium, which you can add to the plan.</li>
+            <li><strong>Check the forecast (optional).</strong> The sodium in your recipe then follows the day's maximum temperature.</li>
             <li><strong>Make it.</strong> Weigh out the quantities in the recipe, mix and fill. Print or copy the recipe card to take with you.</li>
           </ol>
         <h4 class="howto-h">How it works</h4>
@@ -4168,8 +4227,8 @@ img,video{max-width:100%;height:auto}
           <p><strong>Suggested Carbs / Hour:</strong> The app suggests a rate from your Ride Duration and effort zone, from about 30 g/h on short rides up to 90 g/h on long ones. Zone 3 adds 15 g/h and Zone 4+ adds 30 g/h. It is a starting point, so use the buttons or slider to set your own.</p>
           <p><strong>Ratios:</strong> Maltodextrin : fructose of 1 : 0.8 is the default and the best all-rounder, especially from about 80 to 120 g/h, because fructose is absorbed by a second pathway in the gut. 1 : 1 is an even split for very high rates (100 g/h and up) if your gut is trained for it. 2 : 1 is glucose-heavy and gentler if fructose upsets your stomach, so it suits rates up to about 80 g/h. Under about 60 g/h the ratio makes little difference. Sugar Water + Lemon uses ordinary table sugar, which is already half glucose and half fructose, so it needs no ratio. Lemon juice scales with the total drink volume and the amount of sugar.</p>
           <p><strong>Gel thickness:</strong> Thin uses more water, so the batch makes more volume. Thick uses less water and a little more pectin, so it makes less. Pectin clumps if dumped straight into liquid, so stir it into the dry powders first, then whisk into warm water.</p>
-          <p><strong>Weather &amp; Hydration:</strong> The app uses your location and ride date to fetch a forecast. If location is blocked, search for a town or city instead. The app remembers the place you pick on that device. Conditions are Cool (under 15°C), Mild (15-25°C) and Hot (over 25°C). Fluid is estimated at 500, 650 or 850 ml/hr for those conditions, plus up to 100 ml/hr for harder zones. Sodium starts at 350 mg/hr in Zone 2, 500 in Zone 3 and 700 in Zone 4+, then adds 150 above 25°C or takes off 100 below 15°C. Apply Sodium changes the sodium target only.</p>
-          <p><strong>Sodium:</strong> Sodium is added as sodium citrate, which is about 23% sodium by weight, so 1,000 mg of sodium is roughly 4.3 g of sodium citrate. Table salt also works: it is about 39% sodium, so 1,000 mg of sodium is roughly 2.5 g of salt. Salt tastes saltier and can be harder on the stomach at high amounts.</p>
+          <p><strong>Weather &amp; Hydration:</strong> The app uses your location and ride date to fetch a forecast. If location is blocked, search for a town or city instead. The app remembers the place you pick on that device. Conditions are Cool (under 15°C), Mild (15-25°C) and Hot (over 25°C). Fluid is estimated at 500, 650 or 850 ml/hr for those conditions, plus up to 100 ml/hr for harder zones. Sodium starts at 350 mg/hr in Zone 2, 500 in Zone 3 and 700 in Zone 4+, then adds 150 above 25°C, 250 above 32°C, or takes off 100 below 15°C. Your recipe follows this target until you set your own number in Advanced. Apply Sodium switches back to it.</p>
+          <p><strong>Sodium:</strong> Sodium is on by default. To leave it out, untick Use next to Sodium in Advanced. If you use gels and drinks on the same ride, take the sodium from only one of them. Sodium is added as sodium citrate, which is about 23% sodium by weight, so 1,000 mg of sodium is roughly 4.3 g of sodium citrate. Table salt also works: it is about 39% sodium, so 1,000 mg of sodium is roughly 2.5 g of salt. Salt tastes saltier and can be harder on the stomach at high amounts.</p>
           <p><strong>Time and containers:</strong> Pick a ride preset, use the slider (15 minute steps), or type a time such as <code>3:30</code> or <code>3.5</code> hours. Quick size buttons set every flask or bottle, and each has its own slider for fine tuning. On the Drinks tab, Fluid Required is your ride time multiplied by the fluid per hour from the Weather &amp; Hydration card (mild weather is assumed until you check the forecast). Your carbs are mixed into that fluid, so a high Carbs / Hour gives a thicker drink, and the app flags anything above about 10%. If you need more drink than your bottles hold, the app tells you when they run dry, how many refills to plan and how much carb to pack for them, and adds a Refills column to the recipe. The app warns you if the batch will not fit; a tiny overage of about 2% (at least 5 ml) still counts as fitting.</p>
         </div>
         <h4 class="howto-h">Disclaimers</h4>
@@ -4232,6 +4291,8 @@ img,video{max-width:100%;height:auto}
       }).join('');
       var tx = function (id) { var e = $(id); return e ? clean(e.textContent) : ''; };
       var out = '<div class="br-head"><span class="br-big">' + esc(tx(t.vol)) + '</span><span class="br-sub">of ' + t.noun + ' &middot; ' + esc(tx(t.carbs)) + ' carbs &middot; ' + esc(tx(t.time)) + ' ride</span></div><ul class="br-list">' + items + '</ul>';
+      var note = tx(t.tbody === 'liq-recipe-tbody' ? 'liq-sodium-note' : 'gel-sodium-note');
+      if (note) out += '<p class="br-note">' + esc(note) + '</p>';
       if (card.innerHTML !== out) card.innerHTML = out;
     }
 
@@ -4355,8 +4416,8 @@ img,video{max-width:100%;height:auto}
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var KEYS = {
-    gel: ['durationStr', 'carbsPerHour', 'maltoRatio', 'fructoseRatio', 'sodiumMgHr', 'sodiumEnabled', 'consistency', 'flasks', 'flasksManual', 'effortLevel'],
-    liq: ['liqDurationStr', 'liqCarbsPerHour', 'liqFormulationMode', 'liqMaltoRatio', 'liqFructoseRatio', 'liqLemonEnabled', 'liqLemonRateMl750', 'liqSodiumMgHr', 'liqSodiumEnabled', 'liqBottles', 'bottlesManual', 'effortLevel']
+    gel: ['durationStr', 'carbsPerHour', 'maltoRatio', 'fructoseRatio', 'sodiumMgHr', 'sodiumEnabled', 'sodiumAuto', 'consistency', 'flasks', 'flasksManual', 'effortLevel'],
+    liq: ['liqDurationStr', 'liqCarbsPerHour', 'liqFormulationMode', 'liqMaltoRatio', 'liqFructoseRatio', 'liqLemonEnabled', 'liqLemonRateMl750', 'liqSodiumMgHr', 'liqSodiumEnabled', 'liqSodiumAuto', 'liqBottles', 'bottlesManual', 'effortLevel']
   };
   var EFFORT = ['weather-select-effort', 'liq-weather-select-effort'];
   var T = {
