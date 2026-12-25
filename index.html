@@ -2,6 +2,9 @@
 <html lang="en" class="h-full dark">
 <head>
   <meta charset="UTF-8" />
+  <!-- Version shown in the footer. Change it with every update (year.month.day, then .2, .3 for more on the same day):
+       open copies compare it with the live page to offer a refresh. Keep it near the top of the file. -->
+  <meta name="app-version" content="2026.12.25">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#E3F0FA">
   <!-- App install: iPhone/iPad icons are built in; Android/desktop use manifest.webmanifest and its icons. -->
@@ -706,6 +709,15 @@
     #reset-toast.show { transform: translateX(-50%) translateY(0); pointer-events: auto; }
     #reset-toast button { border: 0; border-radius: 999px; padding: 0.35rem 0.9rem; background: #fff; color: #0B2A5B; font-weight: 800; font-size: 0.82rem; cursor: pointer; min-height: 2rem; }
     @media print { .reset-row, #reset-toast { display: none !important; } }
+    /* New version message: sits at the bottom, and lifts the other two toasts above itself while it shows */
+    #update-bar { position: fixed; left: 0; right: 0; bottom: calc(1.2rem + env(safe-area-inset-bottom)); margin: 0 auto; width: max-content; max-width: calc(100vw - 2rem); z-index: 70; display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.7rem 0.6rem 1rem; border-radius: 18px; background: #0B2A5B; color: #fff; font-size: 0.85rem; line-height: 1.35; box-shadow: 0 0 0 1px rgba(255,255,255,.25), 0 6px 20px rgba(0,0,0,.3); }
+    #update-bar[hidden] { display: none; }
+    #update-bar strong { display: block; font-weight: 700; }
+    #update-bar button { flex: none; border: 0; border-radius: 999px; min-height: 2.5rem; padding: 0.35rem 0.9rem; font-weight: 800; font-size: 0.82rem; cursor: pointer; background: #fff; color: #0B2A5B; }
+    #update-bar button.later { background: transparent; color: #fff; padding: 0.35rem 0.5rem; }
+    #update-bar button:focus-visible { outline: 2px solid #7FB2FF; outline-offset: 2px; }
+    html.update-on #status-banner, html.update-on #reset-toast { bottom: calc(1.9rem + env(safe-area-inset-bottom) + var(--update-h, 4rem)); }
+    @media print { #update-bar { display: none !important; } }
     .site-foot { text-align: center; padding: 0.4rem 0 1.4rem; color: var(--muted); font-size: 0.78rem; line-height: 1.5; }
     .site-foot p { margin: 0; }
     .site-foot a { color: inherit; text-decoration: underline; }
@@ -2086,11 +2098,12 @@ img,video{max-width:100%;height:auto}
     <!-- Help & Read-Me -->
 
     <footer class="site-foot no-print">
-      <p>&copy; <span id="foot-year">2026</span> stealthcycle &middot; Cycling Fuel Planner</p>
+      <p>&copy; <span id="foot-year">2026</span> stealthcycle &middot; Cycling Fuel Planner<span id="foot-version"></span></p>
       <p>Estimates only, not medical or nutrition advice. Test your plan in training before race day.</p>
       <p>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, using the Bureau of Meteorology (ACCESS-G) model where available</p>
     </footer>
   </div>
+  <div id="update-bar" class="no-print" role="status" aria-live="polite" hidden></div>
   <script>try { document.getElementById('foot-year').textContent = new Date().getFullYear(); } catch (e) {}</script>
 
   <script>
@@ -4506,6 +4519,76 @@ img,video{max-width:100%;height:auto}
     if (pill && pill.parentElement && !pill.parentElement.nextElementSibling?.classList.contains('dflt-badge')) pill.parentElement.insertAdjacentElement('afterend', mk());
   }
   add(); window.addEventListener('load', add);
+})();
+</script>
+<script>
+// Version label and new version check. Reads the version from the live page and offers a refresh if it is newer.
+// Any failure (offline, blocked network, opened as a file) is silent.
+(function () {
+  var VERSION = /<meta name="app-version" content="([\d.]+)"/;
+  var MIN_GAP = 10 * 60 * 1000, HOURLY = 60 * 60 * 1000;
+  var meta = document.querySelector('meta[name="app-version"]'), current = meta ? meta.content : '';
+  if (!current) return;
+  document.getElementById('foot-version').textContent = ' \u00b7 Version ' + current;
+
+  var bar = document.getElementById('update-bar'), root = document.documentElement;
+  var lastCheck = 0, busy = false, dismissed = '';
+  var pageUrl = location.href.split('#')[0];
+
+  function isNewer(a, b) {
+    var x = a.split('.').map(Number), y = b.split('.').map(Number);
+    for (var i = 0; i < Math.max(x.length, y.length); i++) {
+      if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+    }
+    return false;
+  }
+
+  // The version sits near the top of the page, so stop downloading as soon as it has arrived
+  async function liveVersion() {
+    var res = await fetch(pageUrl, { cache: 'no-store' });
+    if (!res.ok) return '';
+    if (!res.body) return (VERSION.exec(await res.text()) || [])[1] || '';
+    var reader = res.body.getReader(), decoder = new TextDecoder(), text = '', found = null;
+    while (!found) {
+      var part = await reader.read();
+      if (part.done) break;
+      text += decoder.decode(part.value, { stream: true });
+      found = VERSION.exec(text);
+    }
+    reader.cancel().catch(function () {});
+    return found ? found[1] : '';
+  }
+
+  function measure() { if (!bar.hidden) root.style.setProperty('--update-h', bar.offsetHeight + 'px'); }
+  function hide() { bar.hidden = true; root.classList.remove('update-on'); }
+  async function refresh() {
+    // Replace the browser's saved copy first, so the reload cannot bring the old page back
+    try { await (await fetch(pageUrl, { cache: 'reload' })).text(); } catch (e) {}
+    location.reload();
+  }
+  function show(version) {
+    bar.innerHTML = '<span><strong>New version available</strong>Refreshing clears the plan you entered.</span><button type="button" class="later">Later</button><button type="button">Refresh</button>';
+    var buttons = bar.querySelectorAll('button');
+    buttons[0].addEventListener('click', function () { dismissed = version; hide(); });
+    buttons[1].addEventListener('click', function () { this.disabled = true; this.textContent = 'Refreshing\u2026'; refresh(); });
+    bar.hidden = false; root.classList.add('update-on'); measure();
+  }
+
+  async function check() {
+    if (busy || !bar.hidden || document.hidden || Date.now() - lastCheck < MIN_GAP) return;
+    busy = true;
+    try {
+      var live = await liveVersion();
+      lastCheck = Date.now();
+      if (live && live !== dismissed && isNewer(live, current)) show(live);
+    } catch (e) {} finally { busy = false; }
+  }
+
+  if (!/^https?:$/.test(location.protocol) || window.self !== window.top) return;   // a saved file or an embedded copy has no live page to compare with
+  window.addEventListener('resize', measure);
+  document.addEventListener('visibilitychange', check);
+  setInterval(check, HOURLY);
+  if (document.readyState === 'complete') check(); else window.addEventListener('load', check);
 })();
 </script>
 </body>
